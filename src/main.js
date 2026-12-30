@@ -83,7 +83,7 @@ function startToss(power, side) {
   const height = THREE.MathUtils.lerp(C.TOSS_MIN, C.TOSS_MAX, power);
   const v = Math.sqrt(2 * g * height);
   const from = game.tossStone.mesh.position.clone();
-  const toX = THREE.MathUtils.clamp(from.x + side, -0.8, 0.8);
+  const toX = THREE.MathUtils.clamp(from.x + side, -C.TOSS_SIDE, C.TOSS_SIDE);
   game.toss = { from, toX, g, v, catchWindow, t: 0, end: (2 * v) / g };
   game.homeX = toX;
   game.tossStone.where = 'air';
@@ -144,8 +144,8 @@ function dropToss() {
     hull: s.hull,
     pos: s.mesh.position,
     quat: s.mesh.quaternion,
-    vel: i ? zero : { x: (toX - from.x) / end, y: v - g * t, z: -0.8 },
-    spin: i ? zero : { x: -3, y: 0, z: 1 },
+    vel: i ? zero : { x: (toX - from.x) / end, y: v - g * t, z: -C.MISS.forward },
+    spin: i ? zero : C.MISS.spin,
   })));
   list.forEach((s) => (s.where = 'replay'));
   game.replay = { ...sim, stones: list, t: 0, done() {} };
@@ -208,14 +208,14 @@ canvas.addEventListener('pointerup', (e) => {
   if (phase !== game.phase || game.grab) return;
   if (phase !== 'scatter' && phase !== 'aim') return;
   const up = (y - e.clientY) / innerHeight;
-  if (up < 0.05) {
+  if (up < C.SWIPE_MIN) {
     say('Swipe up, not just a tap');
     return;
   }
   const speed = up / Math.max((e.timeStamp - time) / 1000, 0.03); // screen heights per second
-  const power = THREE.MathUtils.clamp((speed - 0.6) / 2.6, 0, 1);
+  const power = THREE.MathUtils.clamp((speed - C.SWIPE_SLOW) / (C.SWIPE_FAST - C.SWIPE_SLOW), 0, 1);
   if (phase === 'scatter') startScatter(power);
-  else startToss(power, ((e.clientX - x) / innerHeight) * 1.6);
+  else startToss(power, ((e.clientX - x) / innerHeight) * C.SWIPE_STEER);
 });
 canvas.addEventListener('pointercancel', () => (press = null));
 
@@ -260,10 +260,10 @@ function updateHand(dt) {
     }
   } else {
     // Hand gives a little under the stone when it catches.
-    goal.y -= Math.sin(game.pulse * Math.PI) * 0.18;
-    pos.lerp(goal, 1 - Math.exp(-18 * dt));
+    goal.y -= Math.sin(game.pulse * Math.PI) * C.CATCH_DIP;
+    pos.lerp(goal, 1 - Math.exp(-C.HAND_SPEED * dt));
   }
-  if (game.pulse > 0) { game.pulse = Math.max(0, game.pulse - dt * 4); curl = 0.8; }
+  if (game.pulse > 0) { game.pulse = Math.max(0, game.pulse - dt * C.CATCH_DIP_SPEED); curl = 0.8; }
   if (game.lock > 0) curl = 1;
   const follow = 1 - Math.exp(-28 * dt);
   pose.roll += (roll - pose.roll) * follow;

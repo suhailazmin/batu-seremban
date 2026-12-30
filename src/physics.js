@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { AREA, STONE_R } from './config.js';
+import { AREA, FLOOR, SCATTER, STONE_GAP, STONE_R } from './config.js';
 
 export const STEP = 1 / 60;
 export const initPhysics = () => RAPIER.init();
@@ -7,10 +7,10 @@ export const initPhysics = () => RAPIER.init();
 // Runs a whole throw at once and records it, so the game can play it back.
 // bodies: [{ hull, pos, quat, vel, spin }]
 function simulate(bodies, walls) {
-  const world = new RAPIER.World({ x: 0, y: -12, z: 0 });
+  const world = new RAPIER.World({ x: 0, y: -FLOOR.gravity, z: 0 });
   world.timestep = STEP;
   const wall = (hx, hy, hz, x, y, z) =>
-    world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(0.9));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(FLOOR.friction));
   wall(20, 1, 20, 0, -1, 0);
   if (walls) {
     wall(0.2, 5, 9, -AREA.x - 0.5, 5, 0);
@@ -24,10 +24,13 @@ function simulate(bodies, walls) {
         .setRotation(b.quat)
         .setLinvel(b.vel.x, b.vel.y, b.vel.z)
         .setAngvel(b.spin)
-        .setLinearDamping(0.5)
-        .setAngularDamping(5),
+        .setLinearDamping(FLOOR.slow)
+        .setAngularDamping(FLOOR.slowSpin),
     );
-    world.createCollider(RAPIER.ColliderDesc.convexHull(b.hull).setFriction(0.9).setRestitution(0.3), body);
+    world.createCollider(
+      RAPIER.ColliderDesc.convexHull(b.hull).setFriction(FLOOR.friction).setRestitution(FLOOR.bounce),
+      body,
+    );
     return body;
   });
 
@@ -51,7 +54,7 @@ export function layoutProblems(points) {
   let bad = 0;
   points.forEach((a, i) => {
     if (Math.abs(a.x) > AREA.x || a.z > AREA.front || a.z < AREA.back) bad++;
-    for (const b of points.slice(i + 1)) if (Math.hypot(a.x - b.x, a.z - b.z) < STONE_R * 2.1) bad++;
+    for (const b of points.slice(i + 1)) if (Math.hypot(a.x - b.x, a.z - b.z) < STONE_R * STONE_GAP) bad++;
   });
   return bad;
 }
@@ -61,15 +64,16 @@ const rand = (a, b) => a + Math.random() * (b - a);
 // Re-rolls the throw until the layout is fair to play.
 export function scatter(hulls, power) {
   let best;
-  const spread = 0.9 + power * 1.5;
+  const spread = SCATTER.side + power * SCATTER.sidePower;
+  const [slowest, fastest] = SCATTER.forward;
   for (let attempt = 0; attempt < 40; attempt++) {
     const sim = simulate(
       hulls.map((hull, i) => ({
         hull,
         pos: { x: ((i % 3) - 1) * 0.55, y: 1 + Math.floor(i / 3) * 0.55, z: 2.3 },
         quat: { x: 0, y: 0, z: 0, w: 1 },
-        vel: { x: rand(-spread, spread), y: rand(0, 1.2), z: rand(-3.2, -6 - power * 2) },
-        spin: { x: rand(-6, 2), y: rand(-4, 4), z: rand(-4, 4) },
+        vel: { x: rand(-spread, spread), y: rand(...SCATTER.lift), z: -rand(slowest, fastest + power * SCATTER.forwardPower) },
+        spin: { x: rand(...SCATTER.spinX), y: rand(...SCATTER.spinY), z: rand(...SCATTER.spinZ) },
       })),
       true,
     );

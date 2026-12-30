@@ -42,8 +42,8 @@ path for a missed stone. The toss itself is a plain formula in `updateToss()`, n
 
 ## Conventions
 
-- Gameplay "feel" numbers go in `src/config.js`. A few still sit elsewhere (swipe-to-power in `main.js`,
-  throw forces in `physics.js`).
+- Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)
+  and simulation limits stay next to the code that uses them.
 - Sounds and textures are generated in code. There are no asset files; keep it that way.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Input uses pointer events, so touch and mouse share one path. Don't add separate handlers.

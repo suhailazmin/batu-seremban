@@ -11,8 +11,15 @@ export const SPEEDS = {
 
 export const TOSS_MIN = 2.2; // height of the softest toss
 export const TOSS_MAX = 4.8; // height of the hardest toss
+export const TOSS_SIDE = 0.8; // how far left or right a toss can land
 export const LATE_GRACE = 0.08; // seconds after landing when a catch still counts
 export const EARLY_LOCK = 0.25; // seconds the hand is frozen after tapping too early
+
+// Swipes. Speeds are in screen heights per second.
+export const SWIPE_MIN = 0.05; // shorter than this part of the screen = just a tap
+export const SWIPE_SLOW = 0.6; // this speed or slower = softest throw
+export const SWIPE_FAST = 3.2; // this speed or faster = hardest throw
+export const SWIPE_STEER = 1.6; // how much a sideways swipe moves the toss
 
 export const TAP_RADIUS = 0.55; // how near a tap must be to a stone
 export const TOUCH_RADIUS = 0.27; // this near to a second stone = you touched it
@@ -20,4 +27,33 @@ export const TOUCH_RADIUS = 0.27; // this near to a second stone = you touched i
 export const GRAB_DOWN = 0.12; // hand travel time to the stone
 export const GRAB_UP = 0.18; // hand travel time back
 
+export const HAND_SPEED = 18; // how quickly the hand moves into place
+export const CATCH_DIP = 0.18; // how far the hand gives when it catches
+export const CATCH_DIP_SPEED = 4; // higher = shorter dip
+
 export const AREA = { x: 2.1, back: -2.1, front: 0.75 }; // where stones may land
+export const STONE_GAP = 2.1; // closest two stones may land, in stone sizes (STONE_R)
+
+// How stones fall, bounce and roll on the floor. The toss uses SPEEDS instead.
+export const FLOOR = {
+  gravity: 12,
+  friction: 0.9,
+  bounce: 0.3,
+  slow: 0.5, // how quickly a moving stone loses speed
+  slowSpin: 5, // how quickly a spinning stone stops
+};
+
+// The opening throw. Pairs are [lowest, highest], picked at random for each stone.
+export const SCATTER = {
+  side: 0.9, // sideways speed of a soft throw
+  sidePower: 1.5, // extra for the hardest throw
+  lift: [0, 1.2],
+  forward: [3.2, 6],
+  forwardPower: 2, // added to the highest forward speed for the hardest throw
+  spinX: [-6, 2],
+  spinY: [-4, 4],
+  spinZ: [-4, 4],
+};
+
+// A missed stone as it drops: speed away from the player, and spin.
+export const MISS = { forward: 0.8, spin: { x: -3, y: 0, z: 1 } };
