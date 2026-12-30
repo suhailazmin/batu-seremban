@@ -35,14 +35,30 @@ ring.add(ringFill);
 const load = (key) => { try { return localStorage[key]; } catch { /* storage blocked */ } };
 const save = (key, value) => { try { localStorage[key] = value; } catch { /* storage blocked */ } };
 
+// Scores for each speed: { slow: { tries, clears, streak, best }, ... }
+const SCORES_KEY = 'batu-seremban-scores';
+const SPEED_NAMES = Object.keys(C.SPEEDS); // slowest first
+const scores = loadScores();
+function loadScores() {
+  let saved;
+  try { saved = JSON.parse(load(SCORES_KEY)); } catch { /* nothing saved yet, or damaged */ }
+  const count = (name, key) => (Number.isInteger(saved?.[name]?.[key]) ? Math.max(0, saved[name][key]) : 0);
+  return Object.fromEntries(SPEED_NAMES.map((name) => [
+    name,
+    Object.fromEntries(['tries', 'clears', 'streak', 'best'].map((key) => [key, count(name, key)])),
+  ]));
+}
+
 const HOME = V(0, 0.65, 2.6);
 // phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
 const game = {
-  phase: 'loading', speed: 'slow', homeX: 0, collected: 0, tries: 0, clears: 0,
+  phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
   tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0, pulse: 0,
   time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
 };
 if (C.SPEEDS[load('speed')]) game.speed = load('speed');
+game.roundSpeed = null; // slowest speed used this round; the round's score counts for this one
+game.scoreSpeed = game.speed; // whose score is on screen
 
 const PROMPTS = {
   scatter: 'Swipe up to scatter the stones',
@@ -59,8 +75,10 @@ function say(text, mood = '') {
 function updateHud() {
   [...$('pips').children].forEach((p, i) => p.classList.toggle('on', i < game.collected));
   $('pips').setAttribute('aria-label', `${game.collected} of 4 stones collected`);
-  $('stats').textContent = `Cleared ${game.clears} of ${game.tries} tries`;
-  $('stats').hidden = !game.tries;
+  const { tries, clears, streak, best } = scores[game.scoreSpeed];
+  const speedLabel = game.scoreSpeed[0].toUpperCase() + game.scoreSpeed.slice(1);
+  $('stats').textContent = `${speedLabel}: ${clears} of ${tries} cleared · Streak ${streak} · Best ${best}`;
+  $('stats').hidden = !tries;
   $('again').hidden = !['won', 'lost'].includes(game.phase);
   updateSwipeHint();
 }
@@ -77,11 +95,20 @@ function setPhase(phase) {
 function newRound() {
   stones.forEach((s, i) => Object.assign(s, { where: 'hand', slot: i }));
   Object.assign(game, { homeX: 0, collected: 0, tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0 });
+  Object.assign(game, { roundSpeed: null, scoreSpeed: game.speed });
   setPhase('scatter');
 }
 function finish(won, text) {
-  game.tries++;
-  if (won) game.clears++;
+  const score = scores[game.roundSpeed];
+  score.tries++;
+  if (won) score.clears++;
+  score.streak = won ? score.streak + 1 : 0;
+  if (score.streak > score.best) {
+    score.best = score.streak;
+    if (score.best > 1) text += ` New best streak: ${score.best}!`;
+  }
+  save(SCORES_KEY, JSON.stringify(scores));
+  game.scoreSpeed = game.roundSpeed;
   setPhase(won ? 'won' : 'lost');
   say(text, won ? 'good' : 'bad');
   (won ? cheer : sad)();
@@ -105,6 +132,7 @@ function startToss(power, side) {
   game.homeX = toX;
   game.tossStone.where = 'air';
   game.picked = false;
+  if (!game.roundSpeed || SPEED_NAMES.indexOf(game.speed) < SPEED_NAMES.indexOf(game.roundSpeed)) game.roundSpeed = game.speed;
   game.knowsSwipe = true;
   save('knowsSwipe', 'yes');
   whoosh();
@@ -265,6 +293,8 @@ for (const input of document.querySelectorAll('[name=speed]')) {
   input.addEventListener('change', () => {
     game.speed = input.value; // used from the next toss
     save('speed', input.value);
+    game.scoreSpeed = input.value;
+    updateHud();
   });
 }
 function mute(on) {

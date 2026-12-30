@@ -17,6 +17,7 @@ so don't start new levels or features unprompted.
 - Choose one of the 5 scattered stones as the tossing stone. Each toss: grab one floor stone, then catch.
 - Losing: missing the catch, catching without a pickup, or touching a second stone.
 - Tapping to catch too early is not a loss; it only freezes the hand briefly.
+- Scores and streaks are saved per speed. A round counts for the slowest speed used in it.
 - Traditional rules and variations differ. Ask before changing or adding a rule.
 
 ## How the code fits together
