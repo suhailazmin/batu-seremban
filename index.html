@@ -21,13 +21,19 @@
           <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
           <label><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
         </fieldset>
-        <button id="mute" aria-label="Mute sound" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
-            <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
-            <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
-          </svg>
-        </button>
+        <div id="tools">
+          <button id="store-open" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg>
+            <span class="coins"><i class="coin"></i><span id="coins">0</span></span>
+          </button>
+          <button id="mute" aria-label="Mute sound" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
+              <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+              <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
     <!-- Shown before the stones are scattered. -->
@@ -54,8 +60,29 @@
           <div><dt>Best</dt><dd id="stats-best"></dd></div>
         </dl>
       </div>
-      <button id="again" hidden>Play again</button>
+      <div id="next">
+        <button id="again" class="main" hidden>Play again</button>
+        <button id="reward" hidden><span class="coins"><i class="coin"></i><span id="reward-coins"></span></span></button>
+      </div>
     </footer>
+    <dialog id="store" aria-labelledby="store-name">
+      <div>
+        <div id="store-top">
+          <h2 id="store-name">Store</h2>
+          <span id="store-coins"></span>
+          <button id="store-close" aria-label="Close store">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <fieldset aria-label="Shelves">
+          <label><input type="radio" name="shelf" value="stones" checked /><span>Stones</span></label>
+          <label><input type="radio" name="shelf" value="backgrounds" /><span>Backgrounds</span></label>
+          <label><input type="radio" name="shelf" value="challenges" /><span>Challenges<b id="store-waiting"></b></span></label>
+        </fieldset>
+        <p id="store-say" aria-live="polite"></p>
+        <ul id="shelf"></ul>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

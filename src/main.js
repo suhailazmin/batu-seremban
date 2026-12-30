@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import * as C from './config.js';
 import { createHand } from './hand.js';
+import { stoneMaterial } from './looks.js';
 import { drop, initPhysics, scatter, STEP } from './physics.js';
+import { count, load, loadJson, save } from './save.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
+import { createStore } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const canvas = $('game');
-const { renderer, scene, camera } = createScene(canvas);
+const { renderer, scene, camera, setBackground, photoOfStones, photoOfBackground } = createScene(canvas);
 
 const stones = [0, 1, 2, 3, 4].map((i) => ({ ...createStone(i), glow: createGlow(), where: 'hand', slot: i }));
 stones.forEach((s) => scene.add(s.mesh, s.glow));
@@ -31,29 +34,40 @@ const ringFill = new THREE.Mesh(
 ringFill.renderOrder = 4;
 ring.add(ringFill);
 
-// Choices remembered between visits.
-const load = (key) => { try { return localStorage[key]; } catch { /* storage blocked */ } };
-const save = (key, value) => { try { localStorage[key] = value; } catch { /* storage blocked */ } };
-
 // Scores for each speed: { slow: { tries, clears, streak, best }, ... }
 const SCORES_KEY = 'batu-seremban-scores';
 const SPEED_NAMES = Object.keys(C.SPEEDS); // slowest first
 const scores = loadScores();
 function loadScores() {
-  let saved;
-  try { saved = JSON.parse(load(SCORES_KEY)); } catch { /* nothing saved yet, or damaged */ }
-  const count = (name, key) => (Number.isInteger(saved?.[name]?.[key]) ? Math.max(0, saved[name][key]) : 0);
+  const saved = loadJson(SCORES_KEY);
   return Object.fromEntries(SPEED_NAMES.map((name) => [
     name,
-    Object.fromEntries(['tries', 'clears', 'streak', 'best'].map((key) => [key, count(name, key)])),
+    Object.fromEntries(['tries', 'clears', 'streak', 'best'].map((key) => [key, count(saved?.[name]?.[key])])),
   ]));
 }
+
+const store = createStore({
+  scores,
+  photograph(shelf, id, picture) {
+    if (shelf === 'stones') photoOfStones(id, picture, stones.map((s) => s.mesh.geometry));
+    else photoOfBackground(id, picture);
+  },
+  onUse(shelf, id) {
+    if (shelf === 'backgrounds') return setBackground(id);
+    stones.forEach(({ mesh }, i) => {
+      mesh.material.dispose();
+      mesh.material = stoneMaterial(id, i);
+    });
+  },
+  onChange: () => updateHud(),
+});
 
 const HOME = V(0, 0.65, 2.6);
 // phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
 const game = {
   phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
   tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0, pulse: 0,
+  early: false, // tapped too early at least once this round
   time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
 };
 if (C.SPEEDS[load('speed')]) game.speed = load('speed');
@@ -87,7 +101,16 @@ function updateHud() {
   $('stats-streak').textContent = streak;
   $('stats-best').textContent = best;
   $('stats').hidden = !tries;
-  $('again').hidden = !['won', 'lost'].includes(game.phase);
+  const over = ['won', 'lost'].includes(game.phase);
+  $('again').hidden = !over;
+  $('coins').textContent = store.coins;
+  const reward = store.reward();
+  $('store-open').disabled = ['scattering', 'air'].includes(game.phase); // no shopping while stones are moving
+  $('store-open').classList.toggle('waiting', reward > 0);
+  $('store-open').setAttribute('aria-label', `Store, ${store.coins} coins${reward ? ', reward waiting' : ''}`);
+  $('reward').hidden = !over || !reward;
+  $('reward').setAttribute('aria-label', `Collect ${reward} coins`);
+  $('reward-coins').textContent = `+${reward}`;
   updateSwipeHint();
 }
 // The moving finger. Steps aside while the player is touching the screen.
@@ -104,7 +127,7 @@ function setPhase(phase) {
 function newRound() {
   stones.forEach((s, i) => Object.assign(s, { where: 'hand', slot: i }));
   Object.assign(game, { homeX: 0, collected: 0, tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0 });
-  Object.assign(game, { roundSpeed: null, scoreSpeed: game.speed });
+  Object.assign(game, { roundSpeed: null, scoreSpeed: game.speed, early: false });
   setPhase('scatter');
 }
 function finish(won, text) {
@@ -117,6 +140,8 @@ function finish(won, text) {
     if (score.best > 1) text += ` New best streak: ${score.best}!`;
   }
   save(SCORES_KEY, JSON.stringify(scores));
+  if (won) store.add('clears');
+  if (won && !game.early) store.add('clean');
   game.scoreSpeed = game.roundSpeed;
   setPhase(won ? 'won' : 'lost');
   say(text, won ? 'good' : 'bad');
@@ -176,6 +201,7 @@ function grabLanded() {
 function tryCatch() {
   if (!inWindow()) {
     game.lock = C.EARLY_LOCK;
+    game.early = true;
     say('Too early! Wait for the green ring');
     return;
   }
@@ -183,6 +209,7 @@ function tryCatch() {
   game.toss = null;
   game.pulse = 1;
   clack(0.35);
+  if (game.picked) store.add('caught');
   if (!game.picked) finish(false, 'You caught it, but picked up no stone');
   else if (game.collected === 4) finish(true, 'Buah 1 cleared!');
   else setPhase('aim');
@@ -297,6 +324,8 @@ canvas.addEventListener('pointercancel', () => {
 });
 
 $('again').addEventListener('click', newRound);
+$('store-open').addEventListener('click', () => store.open(store.reward() ? 'challenges' : 'stones'));
+$('reward').addEventListener('click', () => store.open('challenges'));
 for (const input of document.querySelectorAll('[name=speed]')) {
   input.checked = input.value === game.speed;
   input.addEventListener('change', () => {

@@ -58,3 +58,21 @@ export const SCATTER = {
 
 // A missed stone as it drops: speed away from the player, and spin.
 export const MISS = { forward: 0.8, spin: { x: -3, y: 0, z: 1 } };
+
+// ---------- Store ----------
+// Coins only come from challenges. 0 = free from the start; each shelf needs one free item.
+export const PRICES = {
+  stones: { river: 0, cloth: 60, marble: 120, kuih: 160, gold: 300 },
+  backgrounds: { kampung: 0, beach: 80, padang: 120, tiles: 180, night: 250 },
+};
+// repeat: can be finished again and again, so nobody runs out of ways to earn.
+export const CHALLENGES = {
+  first: { goal: 1, coins: 60 },
+  clean: { goal: 1, coins: 60 },
+  caught: { goal: 40, coins: 80 },
+  normal: { goal: 1, coins: 100 },
+  streak: { goal: 3, coins: 100 },
+  fast: { goal: 1, coins: 150 },
+  bigStreak: { goal: 5, coins: 200 },
+  regular: { goal: 3, coins: 40, repeat: true },
+};

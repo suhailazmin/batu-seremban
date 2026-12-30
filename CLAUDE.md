@@ -3,7 +3,7 @@
 A 3D browser game of Batu Seremban (Malaysian five stones), built with Three.js, Rapier physics and Vite.
 It is a portfolio piece and a game to share with friends. **Phones come first**; desktop should also work.
 
-Built so far: **Buah 1 only** (pick up the 4 floor stones one at a time). What comes next is not decided,
+Built so far: **Buah 1 only** (pick up the 4 floor stones one at a time), plus a store for stone sets and backgrounds. What comes next is not decided,
 so don't start new levels or features unprompted.
 
 ## Commands
@@ -18,6 +18,7 @@ so don't start new levels or features unprompted.
 - Losing: missing the catch, catching without a pickup, or touching a second stone.
 - Tapping to catch too early is not a loss; it only freezes the hand briefly.
 - Scores and streaks are saved per speed. A round counts for the slowest speed used in it.
+- Coins come only from challenges and buy only looks. Nothing in the store may change how the game plays.
 - Traditional rules and variations differ. Ask before changing or adding a rule.
 
 ## How the code fits together
@@ -25,7 +26,10 @@ so don't start new levels or features unprompted.
 - `src/main.js`: game state, rules, input, HUD and the frame loop
 - `src/config.js`: tuning numbers
 - `src/physics.js`: Rapier simulation, and the check that a scatter is fair
-- `src/scene.js`: renderer, lights, floor, stones, and a camera that backs up until the play area fits
+- `src/scene.js`: renderer, lights, floor, stones, store pictures, and a camera that backs up until the play area fits
+- `src/looks.js`: every stone set and background the store sells, drawn in code
+- `src/store.js`: coins, challenges and the store window
+- `src/save.js`: reading and writing browser storage safely
 - `src/hand.js`: hand model, finger curl, and the palm slots where held stones sit
 - `src/sound.js`: sound effects
 - `index.html`, `src/style.css`: HUD markup and styling
@@ -45,6 +49,7 @@ path for a missed stone. The toss itself is a plain formula in `updateToss()`, n
 
 - Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)
   and simulation limits stay next to the code that uses them.
+- Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js` and a price under the same id.
 - Sounds and textures are generated in code. There are no asset files; keep it that way.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Input uses pointer events, so touch and mouse share one path. Don't add separate handlers.

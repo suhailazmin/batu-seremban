@@ -37,3 +37,4 @@ export const whoosh = () => tone(260, 0.16, 0.08);
 export const ding = () => tone(1320, 0.18, 0.14); // time to catch
 export const cheer = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 0.16, 'triangle', i * 0.1));
 export const sad = () => [330, 247].forEach((f, i) => tone(f, 0.28, 0.16, 'triangle', i * 0.18));
+export const coinSound = () => [988, 1319].forEach((f, i) => tone(f, 0.22, 0.12, 'triangle', i * 0.08));

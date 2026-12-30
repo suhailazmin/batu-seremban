@@ -1,32 +1,71 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STONE_R } from './config.js';
+import { BACKGROUNDS, drawFloor, drawMat, stoneMaterial } from './looks.js';
 
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe8d3ac);
-  scene.fog = new THREE.Fog(0xe8d3ac, 18, 40);
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(0, 18, 40);
 
-  scene.add(new THREE.HemisphereLight(0xfff4dc, 0x9a7450, 1.7));
-  const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
+  const ambient = new THREE.HemisphereLight();
+  const sun = new THREE.DirectionalLight();
   sun.position.set(-3, 10, 3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
   sun.shadow.radius = 4;
   sun.shadow.bias = -0.0005;
-  scene.add(sun);
+  scene.add(ambient, sun);
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(80, 80),
-    new THREE.MeshStandardMaterial({ map: plankTexture(renderer), roughness: 0.85 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
-  scene.add(createMat(renderer));
+  const flat = (width, depth, roughness) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ roughness }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+  const floor = flat(80, 80, 0.85);
+  // The mat is only for looks: stones may roll past its edge.
+  const mat = flat(5, 4.2, 0.9);
+  mat.position.set(0, 0.006, -0.65);
+  const setting = [ambient, sun, floor, mat];
+
+  // One background, ready to put on: its colours, and its textures for the floor and the mat.
+  function prepare(id) {
+    const maps = [[drawFloor(id), 16], [drawMat(id), 1]].map(([picture, repeat]) => {
+      const map = new THREE.CanvasTexture(picture);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(repeat, repeat);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return map;
+    });
+    return { id, look: BACKGROUNDS[id], maps };
+  }
+  function putOn({ look, maps }) {
+    scene.background.set(look.sky);
+    scene.fog.color.set(look.sky);
+    sun.color.set(look.sun[0]);
+    sun.intensity = look.sun[1];
+    ambient.color.set(look.ambient[0]);
+    ambient.groundColor.set(look.ambient[1]);
+    ambient.intensity = look.ambient[2];
+    [floor, mat].forEach(({ material }, i) => {
+      if (!material.map) material.needsUpdate = true;
+      material.map = maps[i];
+    });
+  }
+  let background;
+  function setBackground(id) {
+    if (id === background?.id) return;
+    const old = background;
+    background = prepare(id);
+    putOn(background);
+    old?.maps.forEach((map) => map.dispose());
+  }
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
   const target = new THREE.Vector3(0, 1.75, 0.6);
@@ -51,89 +90,48 @@ export function createScene(canvas) {
   }
   addEventListener('resize', resize);
   resize();
-  return { renderer, scene, camera };
-}
 
-function plankTexture(renderer) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d');
-  const tones = ['#c08a52', '#b9824b', '#c7935c', '#b57d47'];
-  for (let i = 0; i < 4; i++) {
-    g.fillStyle = tones[i];
-    g.fillRect(i * 256, 0, 256, 1024);
-    for (let k = 0; k < 45; k++) {
-      g.strokeStyle = `rgba(80,42,14,${0.04 + Math.random() * 0.1})`;
-      g.lineWidth = 1 + Math.random() * 2;
-      const x = i * 256 + Math.random() * 256;
-      g.beginPath();
-      g.moveTo(x, 0);
-      g.bezierCurveTo(x + 10, 340, x - 10, 680, x, 1024);
-      g.stroke();
-    }
-    g.fillStyle = '#6b3f1d';
-    g.fillRect(i * 256, 0, 6, 1024);
+  // Small pictures for the store, taken with the real scene. The game's own view is put back before anything shows.
+  const lens = new THREE.PerspectiveCamera(30, 1.5, 0.1, 100);
+  function photo(subject, picture) {
+    renderer.setPixelRatio(1);
+    renderer.setSize(picture.width, picture.height, false);
+    renderer.render(subject, lens);
+    picture.getContext('2d').drawImage(canvas, 0, 0);
+    resize();
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(16, 16);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return t;
-}
-
-// A woven tikar (mat) under the play area. Only for looks: stones may roll past its edge.
-const MAT = { width: 5, depth: 4.2, z: -0.65, cell: 16 };
-function createMat(renderer) {
-  const c = document.createElement('canvas');
-  c.width = 1280;
-  c.height = 1072;
-  const g = c.getContext('2d');
-  const { cell } = MAT;
-  const block = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-  block(0, 0, c.width, c.height, '#8a4a72');
-  // Border: a dark band with a row of bamboo shoots (pucuk rebung) pointing inwards.
-  const band = cell * 5;
-  const shoots = (length) => {
-    block(0, 0, length, band, '#12343b');
-    block(0, band - 8, length, 8, '#f2b632');
-    for (let x = 0; x < length; x += cell * 4) {
-      for (const [inset, color] of [[0, '#f2b632'], [14, '#c43d5c']]) {
-        g.fillStyle = color;
-        g.beginPath();
-        g.moveTo(x + inset, 10 + inset / 2);
-        g.lineTo(x + cell * 4 - inset, 10 + inset / 2);
-        g.lineTo(x + cell * 2, band - 14 - inset);
-        g.fill();
-      }
-    }
-  };
-  for (const [x, y, turn, length] of [
-    [0, 0, 0, c.width], [c.width, c.height, 2, c.width], [c.width, 0, 1, c.height], [0, c.height, 3, c.height],
-  ]) {
-    g.save();
-    g.translate(x, y);
-    g.rotate((turn * Math.PI) / 2);
-    shoots(length);
-    g.restore();
+  function photoOfStones(set, picture, shapes) {
+    const table = new THREE.Scene();
+    table.background = new THREE.Color(BACKGROUNDS.kampung.mat.field);
+    const lamp = new THREE.DirectionalLight(0xfff0d0, 2.4);
+    lamp.position.set(-3, 10, 3);
+    table.add(new THREE.HemisphereLight(0xfff4dc, 0x9a7450, 1.7), lamp);
+    [[0, 0], [-0.52, -0.36], [0.52, -0.36], [-0.52, 0.36], [0.52, 0.36]].forEach(([x, z], i) => {
+      const stone = new THREE.Mesh(shapes[i], stoneMaterial(set, i));
+      stone.position.set(x, 0, z);
+      stone.rotation.set(0.5, i, 0.3);
+      table.add(stone);
+    });
+    lens.position.set(0, 2.15, 1.5);
+    lens.lookAt(0, 0, 0);
+    photo(table, picture);
+    table.children.forEach((child) => child.material?.dispose());
+    renderer.render(scene, camera);
   }
-  // Strips going over and under each other.
-  for (let y = 0; y < c.height; y += cell) {
-    for (let x = 0; x < c.width; x += cell) {
-      const over = (x + y) / cell % 2 === 0;
-      block(x, y, cell, cell, over ? 'rgba(255,240,220,0.1)' : 'rgba(30,8,30,0.1)');
-      if (over) block(x, y + cell - 2, cell, 2, 'rgba(30,8,30,0.25)');
-      else block(x + cell - 2, y, 2, cell, 'rgba(30,8,30,0.25)');
-    }
+  function photoOfBackground(id, picture) {
+    const shown = id === background.id ? background : prepare(id);
+    const hidden = scene.children.filter((child) => child.visible && !setting.includes(child));
+    hidden.forEach((child) => (child.visible = false));
+    putOn(shown);
+    lens.position.set(0, 5.6, 7.6);
+    lens.lookAt(0, 0, -0.9);
+    photo(scene, picture);
+    putOn(background);
+    if (shown !== background) shown.maps.forEach((map) => map.dispose());
+    hidden.forEach((child) => (child.visible = true));
+    renderer.render(scene, camera);
   }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT.width, MAT.depth), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
-  mat.rotation.x = -Math.PI / 2;
-  mat.position.set(0, 0.006, MAT.z);
-  mat.receiveShadow = true;
-  return mat;
+  return { renderer, scene, camera, setBackground, photoOfStones, photoOfBackground };
 }
 
 // Soft light on the floor around a stone that can be tapped.
@@ -161,8 +159,6 @@ export function createGlow() {
   return glow;
 }
 
-const COLORS = [0x6f7a80, 0xe9e2d2, 0x8c4a35, 0x3f4a4d, 0xb7a27e];
-
 export function createStone(i) {
   // Push a ball's surface in and out a little to make a pebble.
   const shape = (p) => {
@@ -183,7 +179,7 @@ export function createStone(i) {
     geo.computeVertexNormals();
     return geo;
   };
-  const mesh = new THREE.Mesh(build(6), new THREE.MeshStandardMaterial({ color: COLORS[i], roughness: 0.6 }));
+  const mesh = new THREE.Mesh(build(6), stoneMaterial('river', i));
   mesh.castShadow = mesh.receiveShadow = true;
   return { mesh, hull: new Float32Array(build(2).attributes.position.array) };
 }
