@@ -43,13 +43,14 @@ npm install
 npm run dev
 ```
 
-`npm run build` makes the production version in `dist/`, and `npm run preview` serves it.
+`npm test` checks the rules, saved scores and scatter. `npm run build` makes the production version in `dist/`, and `npm run preview` serves it.
 
 ## Where things are
 
 | File | What it does |
 | --- | --- |
-| `src/main.js` | Rules, input and the frame loop |
+| `src/main.js` | Game state, input and the frame loop |
+| `src/rules.js` | The rules and scores, checked by the tests in `test/` |
 | `src/config.js` | Every number that tunes how the game feels |
 | `src/physics.js` | The scatter simulation and the fairness check |
 | `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |

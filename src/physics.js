@@ -4,9 +4,10 @@ import { AREA, FLOOR, SCATTER, STONE_GAP, STONE_R } from './config.js';
 export const STEP = 1 / 60;
 export const initPhysics = () => RAPIER.init();
 
-// Runs a whole throw at once and records it, so the game can play it back.
+// Runs a whole throw and records it, so the game can play it back.
+// It stops after every step, so a long job can be spread over many frames. finish() runs it in one go.
 // bodies: [{ hull, pos, quat, vel, spin }]
-function simulate(bodies, walls) {
+function* simulate(bodies, walls) {
   const world = new RAPIER.World({ x: 0, y: -FLOOR.gravity, z: 0 });
   world.timestep = STEP;
   const wall = (hx, hy, hz, x, y, z) =>
@@ -43,10 +44,17 @@ function simulate(bodies, walls) {
     const now = rigid.map((r) => r.linvel().y);
     if (now.some((v, k) => before[k] < -1 && v > before[k] + 0.8)) clicks.push(i * STEP);
     before = now;
+    yield;
     if (i > 20 && rigid.every((r) => r.isSleeping() || Math.hypot(...Object.values(r.linvel())) < 0.08)) break;
   }
   world.free();
   return { frames, clicks };
+}
+
+function finish(job) {
+  let step;
+  do step = job.next(); while (!step.done);
+  return step.value;
 }
 
 // How bad a layout is: stones out of the area, or stacked on each other. 0 = fair.
@@ -62,12 +70,12 @@ export function layoutProblems(points) {
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // Re-rolls the throw until the layout is fair to play.
-export function scatter(hulls, power) {
+function* rollScatter(hulls, power) {
   let best;
   const spread = SCATTER.side + power * SCATTER.sidePower;
   const [slowest, fastest] = SCATTER.forward;
   for (let attempt = 0; attempt < 40; attempt++) {
-    const sim = simulate(
+    const sim = yield* simulate(
       hulls.map((hull, i) => ({
         hull,
         pos: { x: ((i % 3) - 1) * 0.55, y: 1 + Math.floor(i / 3) * 0.55, z: 2.3 },
@@ -84,4 +92,35 @@ export function scatter(hulls, power) {
   return best;
 }
 
-export const drop = (bodies) => simulate(bodies, false);
+export const scatter = (hulls, power) => finish(rollScatter(hulls, power));
+export const drop = (bodies) => finish(simulate(bodies, false));
+
+// Keeps one fair throw ready for each strength, so a swipe does not have to wait for the physics.
+const STRENGTHS = [1, 0.75, 0.5, 0.25, 0]; // hardest first: most swipes are hard
+const PREPARE_MS = 6; // how much of a frame prepare() may use
+export function createThrows(hulls) {
+  const start = (power) => ({ power, work: rollScatter(hulls, power), result: null });
+  const jobs = STRENGTHS.map(start);
+  return {
+    // Call this every frame while the game is calm.
+    prepare() {
+      const stop = performance.now() + PREPARE_MS;
+      for (const job of jobs) {
+        while (!job.result) {
+          if (performance.now() >= stop) return;
+          job.result = job.work.next().value ?? null;
+        }
+      }
+    },
+    // The throw nearest to this power (0 to 1). If it is not ready, one of nearly the same strength will do.
+    // Only when there is none of those either is the rest worked out now.
+    take(power) {
+      const gap = (job) => Math.abs(job.power - power);
+      const byGap = [...jobs].sort((a, b) => gap(a) - gap(b));
+      const job = byGap.find((j) => j.result && gap(j) <= 0.375) ?? byGap[0];
+      const result = job.result ?? finish(job.work);
+      jobs[jobs.indexOf(job)] = start(job.power);
+      return result;
+    },
+  };
+}

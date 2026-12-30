@@ -3,6 +3,7 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
+import { addRound, catchResult, inWindow, readScores, readUnlocked, slowest } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
@@ -36,17 +37,8 @@ const ringFill = new THREE.Mesh(
 ringFill.renderOrder = 4;
 ring.add(ringFill);
 
-// Scores for each speed: { slow: { tries, clears, streak, best }, ... }
 const SCORES_KEY = 'batu-seremban-scores';
-const SPEED_NAMES = Object.keys(C.SPEEDS); // slowest first
-const scores = loadScores();
-function loadScores() {
-  const saved = loadJson(SCORES_KEY);
-  return Object.fromEntries(SPEED_NAMES.map((name) => [
-    name,
-    Object.fromEntries(['tries', 'clears', 'streak', 'best'].map((key) => [key, count(saved?.[name]?.[key])])),
-  ]));
-}
+const scores = readScores(loadJson(SCORES_KEY));
 
 const store = createStore({
   scores,
@@ -65,10 +57,9 @@ const store = createStore({
   onChange: () => updateHud(),
 });
 
-// Clearing a Buah unlocks the next; one past the last means all are cleared. Wins saved before there were levels were all on Buah 1.
+// Clearing a Buah unlocks the next.
 const UNLOCKED_KEY = 'batu-seremban-unlocked';
-const wonBefore = SPEED_NAMES.some((name) => scores[name].clears);
-let unlocked = Math.min(Math.max(count(Number(load(UNLOCKED_KEY))), wonBefore ? 2 : 1), C.BUAH.length + 1);
+let unlocked = readUnlocked(load(UNLOCKED_KEY), scores);
 
 const HOME = V(0, 0.65, 2.6);
 // phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
@@ -166,13 +157,7 @@ function newRound() {
 }
 function finish(won, text) {
   const score = scores[game.roundSpeed];
-  score.tries++;
-  if (won) score.clears++;
-  score.streak = won ? score.streak + 1 : 0;
-  if (score.streak > score.best) {
-    score.best = score.streak;
-    if (score.best > 1) text += ` New best streak: ${score.best}!`;
-  }
+  if (addRound(score, won) && score.best > 1) text += ` New best streak: ${score.best}!`;
   save(SCORES_KEY, JSON.stringify(scores));
   if (won) store.addClear(game.buah);
   if (won && game.buah === unlocked) {
@@ -187,8 +172,9 @@ function finish(won, text) {
   if (!won) buzz(C.BUZZ.lose);
 }
 
+let throws; // fair scatters, worked out ahead
 function startScatter(power) {
-  const result = physics.scatter(stones.map((s) => s.hull), power);
+  const result = throws.take(power);
   game.replay = { ...result, stones: [...stones], t: 0, done: () => setPhase('choose') };
   stones.forEach((s) => (s.where = 'replay'));
   whoosh();
@@ -206,16 +192,12 @@ function startToss(power, side) {
   game.tossStone.where = 'air';
   game.got = 0;
   game.queue = [];
-  if (!game.roundSpeed || SPEED_NAMES.indexOf(game.speed) < SPEED_NAMES.indexOf(game.roundSpeed)) game.roundSpeed = game.speed;
+  game.roundSpeed = slowest(game.speed, game.roundSpeed ?? game.speed);
   game.knowsSwipe = true;
   save('knowsSwipe', 'yes');
   whoosh();
   setPhase('air');
 }
-const inWindow = () => {
-  const left = game.toss.end - game.toss.t;
-  return left <= game.toss.catchWindow && left >= -C.LATE_GRACE;
-};
 
 // Ask the hand to fetch a stone. If it is busy, the stone waits its turn.
 function claim(stone, foul) {
@@ -245,7 +227,7 @@ function grabLanded() {
 }
 
 function tryCatch() {
-  if (!inWindow()) {
+  if (!inWindow(game.toss)) {
     game.lock = C.EARLY_LOCK;
     game.early = true;
     say('Too early! Wait for the green ring');
@@ -258,9 +240,10 @@ function tryCatch() {
   buzz(C.BUZZ.catch);
   const wanted = need();
   if (game.got === wanted) store.add('caught', wanted);
-  if (!game.got) finish(false, 'You caught it, but picked up no stone');
-  else if (game.got < wanted) finish(false, `You caught it, but picked up only ${game.got} of ${wanted}`);
-  else if (game.collected === 4) finish(true, `Buah ${game.buah} cleared!`);
+  const result = catchResult({ got: game.got, wanted, collected: game.collected });
+  if (result === 'none') finish(false, 'You caught it, but picked up no stone');
+  else if (result === 'few') finish(false, `You caught it, but picked up only ${game.got} of ${wanted}`);
+  else if (result === 'won') finish(true, `Buah ${game.buah} cleared!`);
   else {
     game.turn++;
     setPhase('aim');
@@ -357,8 +340,8 @@ canvas.addEventListener('pointerdown', (e) => {
   else if (game.phase === 'air') {
     if (room() > 0 && reachFor(e)) press.grabbed = true;
     else if (!game.grab) {
-      if (game.got === need() || inWindow()) tryCatch();
-    } else if (!room() && inWindow()) game.toss.tapped = true; // hand still busy: catch once it has the last stone
+      if (game.got === need() || inWindow(game.toss)) tryCatch();
+    } else if (!room() && inWindow(game.toss)) game.toss.tapped = true; // hand still busy: catch once it has the last stone
   }
 });
 
@@ -539,7 +522,7 @@ function updateToss(dt) {
   const left = Math.max(t.end - t.t, 0);
   ring.position.set(t.toX, t.from.y, t.from.z);
   // A tap would catch right now: ding once and pop the ring.
-  const ready = game.got === need() && inWindow();
+  const ready = game.got === need() && inWindow(t);
   if (ready && t.readyAt === undefined) {
     t.readyAt = t.t;
     ding();
@@ -547,8 +530,8 @@ function updateToss(dt) {
   const pop = ready ? Math.max(0, 1 - (t.t - t.readyAt) / 0.18) : 0;
   ringFill.visible = ready;
   ring.scale.setScalar(1 + left * 0.5 + pop * 0.35);
-  ring.material.color.set(inWindow() ? 0x2fe06a : 0xffffff);
-  ring.material.opacity = inWindow() ? 1 : 0.55;
+  ring.material.color.set(inWindow(t) ? 0x2fe06a : 0xffffff);
+  ring.material.opacity = inWindow(t) ? 1 : 0.55;
   if (t.t > t.end + C.LATE_GRACE) {
     const { got } = game;
     loseTurn(got === need() ? 'You missed the catch' : got ? `Too slow, you picked up ${got} of ${need()}` : 'Too slow, the stone fell');
@@ -590,9 +573,12 @@ renderer.setAnimationLoop((now) => {
   last = now;
   if (!game.paused) update(dt);
   renderer.render(scene, camera);
+  // Get the next throws ready, but never while something is moving fast.
+  if (!['scattering', 'air'].includes(game.phase)) throws?.prepare();
 });
 
 const physics = await physicsReady;
+throws = physics.createThrows(stones.map((s) => s.hull));
 newRound();
 
 // Only while developing: lets us pause and step the game to test it.

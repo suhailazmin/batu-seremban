@@ -1,0 +1,43 @@
+import { BUAH, LATE_GRACE, SPEEDS } from './config.js';
+import { count } from './save.js';
+
+// The rules that need no screen, so `npm test` can check them.
+export const SPEED_NAMES = Object.keys(SPEEDS); // slowest first
+export const slowest = (a, b) => SPEED_NAMES[Math.min(SPEED_NAMES.indexOf(a), SPEED_NAMES.indexOf(b))];
+
+// toss: { t: seconds in the air so far, end: when it lands, catchWindow }
+export function inWindow({ t, end, catchWindow }) {
+  const left = end - t;
+  return left <= catchWindow && left >= -LATE_GRACE;
+}
+
+// What a catch leads to. got and wanted: stones for this toss. collected: stones for the whole round.
+export function catchResult({ got, wanted, collected }) {
+  if (!got) return 'none';
+  if (got < wanted) return 'few';
+  return collected === 4 ? 'won' : 'next';
+}
+
+// Scores for each speed: { slow: { tries, clears, streak, best }, ... }
+export function readScores(saved) {
+  return Object.fromEntries(SPEED_NAMES.map((name) => [
+    name,
+    Object.fromEntries(['tries', 'clears', 'streak', 'best'].map((key) => [key, count(saved?.[name]?.[key])])),
+  ]));
+}
+// Adds a finished round to the score of its speed. Returns true for a new best streak.
+export function addRound(score, won) {
+  score.tries++;
+  if (won) score.clears++;
+  score.streak = won ? score.streak + 1 : 0;
+  if (score.streak <= score.best) return false;
+  score.best = score.streak;
+  return true;
+}
+
+// The highest Buah that can be played; one past the last means all are cleared.
+// Wins saved before there were levels were all on Buah 1.
+export function readUnlocked(saved, scores) {
+  const wonBefore = SPEED_NAMES.some((name) => scores[name].clears);
+  return Math.min(Math.max(count(Number(saved)), wonBefore ? 2 : 1), BUAH.length + 1);
+}

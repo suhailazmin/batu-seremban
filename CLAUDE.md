@@ -10,6 +10,7 @@ so don't start new levels or features unprompted.
 
 - `npm run dev`: dev server, and the only mode with `window.__game`
 - `npm run build`: production build into `dist/` (git-ignored)
+- `npm test`: automatic tests in `test/`, run by Node's own test tool
 - `npm run preview`: serves the last build; add `-- --host` to open it from a phone on the same network
 
 ## Rules as implemented
@@ -26,7 +27,8 @@ so don't start new levels or features unprompted.
 
 ## How the code fits together
 
-- `src/main.js`: game state, rules, input, HUD and the frame loop
+- `src/main.js`: game state, input, HUD and the frame loop
+- `src/rules.js`: the rules and saved scores that need no screen, so tests can check them
 - `src/config.js`: tuning numbers
 - `src/physics.js`: Rapier simulation, and the check that a scatter is fair
 - `src/scene.js`: renderer, lights, floor, stones, store pictures, and a camera that backs up until the play area fits
@@ -45,7 +47,8 @@ the phase, so a new phase needs its input and its `PROMPTS` text handled too.
 
 **Physics is simulated up front, then replayed.** `simulate()` runs a whole throw at once and records every
 frame plus the times of impact sounds; `updateReplay()` plays it back. This lets `scatter()` re-roll up to
-40 times until no stone is out of bounds or stacked, before the player sees anything. `drop()` uses the same
+40 times until no stone is out of bounds or stacked, before the player sees anything. That is slow on phones, so
+`createThrows()` prepares a fair throw for each of 5 strengths, a few milliseconds per frame while the game is calm. `drop()` uses the same
 path for a missed stone. The toss itself is a plain formula in `updateToss()`, not Rapier, so catch timing is exact.
 
 **Physics loads separately.** It is most of the download, so `main.js` shows the scene first and starts the round once
@@ -63,7 +66,8 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 
 ## Testing
 
-There are no automated tests. Run `npm run dev` and use `window.__game` in the browser console:
+`npm test` covers the rules, saved data, coins and fair scatters. Add a test when one of those changes.
+It does not cover input, timing on screen or looks. For those, run `npm run dev` and use `window.__game` in the browser console:
 
 - `__game.game.paused = true` stops the clock; `__game.step(seconds)` then advances it by hand
 - `game` holds live state (`phase`, `collected`, `toss`, ...); `stones` holds each stone's `mesh` and `where`
@@ -83,5 +87,5 @@ Keep `base: './'` in `vite.config.js`; the site lives in a subfolder and absolut
 
 - Ask before adding a dependency.
 - Keep changes small and focused.
-- Run `npm run build` before saying a task is done.
+- Run `npm test` and `npm run build` before saying a task is done.
 - Don't commit or push unless asked.

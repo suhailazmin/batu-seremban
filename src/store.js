@@ -75,7 +75,7 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
   function ready(id) {
     const { goal, repeat } = CHALLENGES[id];
     const times = Math.floor(PROGRESS[id]() / goal);
-    return repeat ? times : Math.min(times, 1) - Math.min(state.claimed[id], 1);
+    return Math.max(0, repeat ? times : Math.min(times, 1) - Math.min(state.claimed[id], 1)); // below 0 if the scores were lost
   }
   const reward = () => Object.keys(CHALLENGES).reduce((sum, id) => sum + ready(id) * CHALLENGES[id].coins, 0);
 
