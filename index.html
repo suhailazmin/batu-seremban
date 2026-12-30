@@ -112,7 +112,9 @@
         if (document.body.dataset.phase) return; // already playing
         const message = document.getElementById('message');
         message.className = 'bad';
-        message.textContent = e.target instanceof HTMLElement
+        // Browsers word a failed download differently, but all use one of these words.
+        const lost = e.target instanceof HTMLElement || /fetch|import|load/i.test(e.reason || e.message);
+        message.textContent = lost
           ? 'The game did not load. Check your internet, then reload the page'
           : 'The game could not start here. Try opening it in Chrome or Safari';
       }

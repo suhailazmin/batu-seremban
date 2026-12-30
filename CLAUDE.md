@@ -48,6 +48,10 @@ frame plus the times of impact sounds; `updateReplay()` plays it back. This lets
 40 times until no stone is out of bounds or stacked, before the player sees anything. `drop()` uses the same
 path for a missed stone. The toss itself is a plain formula in `updateToss()`, not Rapier, so catch timing is exact.
 
+**Physics loads separately.** It is most of the download, so `main.js` shows the scene first and starts the round once
+`physicsReady` finishes. In the published build only, `vite.config.js` swaps Rapier's packed WebAssembly for the real file,
+which is smaller. After updating Rapier, check the game with `npm run preview` too, not just the dev server.
+
 ## Conventions
 
 - Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)

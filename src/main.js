@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
-import { drop, initPhysics, scatter, STEP } from './physics.js';
 import { count, load, loadJson, save } from './save.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
+
+// Physics is most of the download, so it comes separately: the scene shows while it is still on its way.
+const physicsReady = import('./physics.js').then(async (module) => { await module.initPhysics(); return module; });
 
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -135,7 +137,7 @@ function updateHud() {
   $('share').hidden = game.phase !== 'won';
   $('coins').textContent = store.coins;
   const reward = store.reward();
-  $('store-open').disabled = ['scattering', 'air'].includes(game.phase); // no shopping while stones are moving
+  $('store-open').disabled = ['loading', 'scattering', 'air'].includes(game.phase); // no shopping while stones are moving
   $('store-open').classList.toggle('waiting', reward > 0);
   $('store-open').setAttribute('aria-label', `Store, ${store.coins} coins${reward ? ', reward waiting' : ''}`);
   $('reward').hidden = !over || !reward;
@@ -172,7 +174,7 @@ function finish(won, text) {
     if (score.best > 1) text += ` New best streak: ${score.best}!`;
   }
   save(SCORES_KEY, JSON.stringify(scores));
-  if (won) store.add('clears');
+  if (won) store.addClear(game.buah);
   if (won && game.buah === unlocked) {
     save(UNLOCKED_KEY, ++unlocked);
     if (unlocked <= C.BUAH.length) game.next = unlocked;
@@ -186,7 +188,7 @@ function finish(won, text) {
 }
 
 function startScatter(power) {
-  const result = scatter(stones.map((s) => s.hull), power);
+  const result = physics.scatter(stones.map((s) => s.hull), power);
   game.replay = { ...result, stones: [...stones], t: 0, done: () => setPhase('choose') };
   stones.forEach((s) => (s.where = 'replay'));
   whoosh();
@@ -275,7 +277,7 @@ function dropToss() {
   const { v, g, t, toX, from, end } = game.toss;
   const list = [game.tossStone, ...stones.filter((s) => s.where === 'floor')];
   const zero = { x: 0, y: 0, z: 0 };
-  const sim = drop(list.map((s, i) => ({
+  const sim = physics.drop(list.map((s, i) => ({
     hull: s.hull,
     pos: s.mesh.position,
     quat: s.mesh.quaternion,
@@ -506,7 +508,7 @@ function updateReplay(dt) {
   const before = r.t;
   r.t += dt;
   if (r.clicks.some((c) => c >= before && c < r.t)) clack(0.15);
-  const at = Math.min(r.t / STEP, r.frames.length - 1);
+  const at = Math.min(r.t / physics.STEP, r.frames.length - 1);
   const a = r.frames[Math.floor(at)];
   const b = r.frames[Math.ceil(at)];
   r.stones.forEach((s, i) => {
@@ -579,9 +581,9 @@ function update(dt) {
   }
 }
 
-await initPhysics();
 hand.root.position.copy(HOME);
-newRound();
+update(1); // stones start in the hand
+updateHud();
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
@@ -590,10 +592,13 @@ renderer.setAnimationLoop((now) => {
   renderer.render(scene, camera);
 });
 
+const physics = await physicsReady;
+newRound();
+
 // Only while developing: lets us pause and step the game to test it.
 if (import.meta.env.DEV) {
   window.__game = {
-    game, stones, scatter,
+    game, stones, scatter: physics.scatter,
     step(seconds) { for (let t = 0; t < seconds; t += 1 / 120) update(1 / 120); renderer.render(scene, camera); },
     toScreen(p) { const v = p.clone().project(camera); return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; },
   };

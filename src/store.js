@@ -18,7 +18,10 @@ const CHALLENGE_TEXT = {
   streak: (n) => `Clear ${n} rounds in a row at the same speed`,
   fast: () => 'Clear a round on Fast',
   bigStreak: (n) => `Clear ${n} rounds in a row on Normal or on Fast`,
-  regular: (n) => `Clear ${n} more rounds`,
+  regular: (n) => `Clear ${n} more rounds of Buah 1`,
+  regular2: (n) => `Clear ${n} more rounds of Buah 2`,
+  regular3: (n) => `Clear ${n} more rounds of Buah 3`,
+  regular4: (n) => `Clear ${n} more rounds of Buah 4`,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -46,11 +49,12 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     state.using[shelf] = state.owned[shelf].includes(saved?.using?.[shelf]) ? saved.using[shelf] : free[0];
   }
   for (const id of Object.keys(CHALLENGES)) state.claimed[id] = count(saved?.claimed?.[id]);
-  for (const id of ['clears', 'clean', 'caught']) state.counts[id] = count(saved?.counts?.[id]);
+  for (const id of ['clears', 'clears2', 'clears3', 'clears4', 'clean', 'caught']) state.counts[id] = count(saved?.counts?.[id]);
   const keep = () => save(KEY, JSON.stringify(state));
 
   // ---------- Challenges ----------
   const best = (...speeds) => Math.max(...speeds.map((speed) => scores[speed].best));
+  const sinceClaimed = (id, clears) => state.counts[clears] - state.claimed[id] * CHALLENGES[id].goal;
   const PROGRESS = {
     first: () => Object.values(scores).reduce((sum, s) => sum + s.clears, 0),
     clean: () => state.counts.clean,
@@ -62,7 +66,10 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     streak: () => best('slow', 'normal', 'fast'),
     fast: () => scores.fast.clears,
     bigStreak: () => best('normal', 'fast'),
-    regular: () => state.counts.clears - state.claimed.regular * CHALLENGES.regular.goal,
+    regular: () => sinceClaimed('regular', 'clears'),
+    regular2: () => sinceClaimed('regular2', 'clears2'),
+    regular3: () => sinceClaimed('regular3', 'clears3'),
+    regular4: () => sinceClaimed('regular4', 'clears4'),
   };
   // How many times this challenge can be collected right now.
   function ready(id) {
@@ -202,7 +209,9 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     open,
     reward, // coins waiting to be collected
     get coins() { return state.coins; },
-    // Something happened in the game: 'clears', 'clean' or 'caught'.
+    // Something happened in the game: 'clean' or 'caught'.
     add(id, amount = 1) { state.counts[id] += amount; keep(); },
+    // Buah 1 uses the name from before there were levels, so old saves keep their progress.
+    addClear(buah) { this.add(buah === 1 ? 'clears' : `clears${buah}`); },
   };
 }

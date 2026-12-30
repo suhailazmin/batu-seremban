@@ -84,5 +84,9 @@ export const CHALLENGES = {
   streak: { goal: 3, coins: 100 },
   fast: { goal: 1, coins: 150 },
   bigStreak: { goal: 5, coins: 200 },
+  // One for each Buah. Harder ones pay more.
   regular: { goal: 3, coins: 40, repeat: true },
+  regular2: { goal: 3, coins: 60, repeat: true },
+  regular3: { goal: 3, coins: 80, repeat: true },
+  regular4: { goal: 3, coins: 100, repeat: true },
 };
