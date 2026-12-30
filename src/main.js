@@ -5,7 +5,7 @@ import { stoneMaterial } from './looks.js';
 import { drop, initPhysics, scatter, STEP } from './physics.js';
 import { count, load, loadJson, save } from './save.js';
 import { createGlow, createScene, createStone } from './scene.js';
-import { cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
+import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -182,6 +182,7 @@ function finish(won, text) {
   setPhase(won ? 'won' : 'lost');
   say(text, won ? 'good' : 'bad');
   (won ? cheer : sad)();
+  if (!won) buzz(C.BUZZ.lose);
 }
 
 function startScatter(power) {
@@ -252,6 +253,7 @@ function tryCatch() {
   game.toss = null;
   game.pulse = 1;
   clack(0.35);
+  buzz(C.BUZZ.catch);
   const wanted = need();
   if (game.got === wanted) store.add('caught', wanted);
   if (!game.got) finish(false, 'You caught it, but picked up no stone');
@@ -377,6 +379,7 @@ canvas.addEventListener('pointermove', (e) => {
 
 canvas.addEventListener('pointerup', (e) => {
   if (!press || !e.isPrimary) return;
+  unlockSound(); // phones only allow sound once the finger lifts
   trackSwipe(e);
   const { x, y, start, phase } = press;
   press = null;

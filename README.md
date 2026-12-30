@@ -54,4 +54,4 @@ npm run dev
 | `src/physics.js` | The scatter simulation and the fairness check |
 | `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |
 | `src/looks.js`, `src/store.js` | Stone sets, backgrounds, coins and challenges |
-| `src/sound.js`, `src/save.js` | Sound effects and saved progress |
+| `src/sound.js`, `src/save.js` | Sound effects, vibration and saved progress |

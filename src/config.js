@@ -36,6 +36,9 @@ export const HAND_SPEED = 18; // how quickly the hand moves into place
 export const CATCH_DIP = 0.18; // how far the hand gives when it catches
 export const CATCH_DIP_SPEED = 4; // higher = shorter dip
 
+// Phone vibration in milliseconds: shake, or [shake, rest, shake].
+export const BUZZ = { catch: 30, lose: [70, 50, 110] };
+
 export const AREA = { x: 2.1, back: -2.1, front: 0.75 }; // where stones may land
 export const STONE_GAP = 2.1; // closest two stones may land, in stone sizes (STONE_R)
 

@@ -34,7 +34,7 @@ so don't start new levels or features unprompted.
 - `src/store.js`: coins, challenges and the store window
 - `src/save.js`: reading and writing browser storage safely
 - `src/hand.js`: hand model, finger curl, and the palm slots where held stones sit
-- `src/sound.js`: sound effects
+- `src/sound.js`: sound effects and phone vibration
 - `index.html`, `src/style.css`: HUD markup and styling
 
 **Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`

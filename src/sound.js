@@ -13,8 +13,11 @@ export function unlockSound() {
     master.connect(ctx.destination);
     setMuted(muted);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  // iPhones say 'interrupted', not 'suspended', after a phone call or a locked screen.
+  if (ctx.state !== 'running') ctx.resume().catch(() => { /* not allowed yet: the next tap tries again */ });
 }
+// Shakes the phone. iPhones and computers cannot, so nothing happens there. Muting stops this too.
+export const buzz = (pattern) => { if (!muted) navigator.vibrate?.(pattern); };
 function tone(freq, length, volume, type = 'sine', delay = 0) {
   if (!ctx) return;
   const t = ctx.currentTime + delay;
