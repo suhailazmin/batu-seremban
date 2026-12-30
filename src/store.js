@@ -197,6 +197,6 @@ export function createStore({ scores, photograph, onUse, onChange }) {
     reward, // coins waiting to be collected
     get coins() { return state.coins; },
     // Something happened in the game: 'clears', 'clean' or 'caught'.
-    add(id) { state.counts[id]++; keep(); },
+    add(id, amount = 1) { state.counts[id] += amount; keep(); },
   };
 }

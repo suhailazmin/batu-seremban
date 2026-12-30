@@ -11,7 +11,7 @@
     <canvas id="game" aria-label="Batu Seremban game"></canvas>
     <header>
       <div id="level">
-        <h2>Buah 1</h2>
+        <h2 id="level-name">Buah 1</h2>
         <div id="pips" role="img" aria-label="0 of 4 stones collected"><i></i><i></i><i></i><i></i></div>
       </div>
       <div id="settings">
@@ -40,6 +40,13 @@
     <div id="title">
       <h1>Batu Seremban</h1>
       <p>Malaysian five stones</p>
+      <fieldset id="buah" aria-label="Choose a Buah">
+        <b>Buah</b>
+        <label><input type="radio" name="buah" value="1" checked /><span>1</span></label>
+        <label><input type="radio" name="buah" value="2" disabled /><span>2<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+        <label><input type="radio" name="buah" value="3" disabled /><span>3<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+        <label><input type="radio" name="buah" value="4" disabled /><span>4<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+      </fieldset>
     </div>
     <!-- Shows new players how to swipe, until their first toss. -->
     <svg id="swipe" viewBox="0 0 80 200" aria-hidden="true" hidden>

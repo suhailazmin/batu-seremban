@@ -22,7 +22,11 @@ export const SWIPE_FAST = 3.2; // this speed or faster = hardest throw
 export const SWIPE_MIN_TIME = 0.03; // seconds; the shortest a swipe can count as, and a longer gap in movement = finger held still
 export const SWIPE_STEER = 1.6; // how much a sideways swipe moves the toss
 
+// Stones to pick up on each toss, for Buah 1, 2, 3 and 4. Each adds up to the 4 floor stones.
+export const BUAH = [[1, 1, 1, 1], [2, 2], [1, 3], [4]];
+
 export const TAP_RADIUS = 0.55; // how near a tap must be to a stone
+export const DRAG_RADIUS = 0.34; // how near a sliding finger must pass to pick up one more stone
 export const TOUCH_RADIUS = 0.27; // this near to a second stone = you touched it
 
 export const GRAB_DOWN = 0.12; // hand travel time to the stone

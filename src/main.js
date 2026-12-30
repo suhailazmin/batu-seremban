@@ -62,11 +62,21 @@ const store = createStore({
   onChange: () => updateHud(),
 });
 
+// Clearing a Buah unlocks the next. Wins saved before there were levels were all on Buah 1.
+const UNLOCKED_KEY = 'batu-seremban-unlocked';
+const wonBefore = SPEED_NAMES.some((name) => scores[name].clears);
+let unlocked = Math.min(Math.max(count(Number(load(UNLOCKED_KEY))), wonBefore ? 2 : 1), C.BUAH.length);
+
 const HOME = V(0, 0.65, 2.6);
 // phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
 const game = {
   phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
-  tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0, pulse: 0,
+  tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
+  buah: Math.min(count(Number(load('buah'))) || 1, unlocked),
+  turn: 0, // good catches so far this round
+  got: 0, // stones picked up during this toss
+  queue: [], // stones the hand still has to fetch during this toss
+  next: 0, // the Buah that was just unlocked
   early: false, // tapped too early at least once this round
   time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
 };
@@ -74,12 +84,18 @@ if (C.SPEEDS[load('speed')]) game.speed = load('speed');
 game.roundSpeed = null; // slowest speed used this round; the round's score counts for this one
 game.scoreSpeed = game.speed; // whose score is on screen
 
+const need = () => C.BUAH[game.buah - 1][game.turn]; // stones to pick up on this toss
+// Stones the player may still touch on this toss.
+const room = () => need() - game.got - game.queue.length - (game.grab && !game.grab.taken ? 1 : 0);
+const stonesText = (n) => (n === 1 ? '1 stone' : `${n} stones`);
+
+const RULES = ['', 'Pick up two at a time.', 'Pick up one, then three.', 'Pick up all four at once.'];
 const PROMPTS = {
-  scatter: 'Swipe up to scatter the stones',
+  scatter: () => (game.buah === 1 ? 'Swipe up to scatter the stones' : `${RULES[game.buah - 1]}\nSwipe up to scatter`),
   scattering: 'Scattering…',
   choose: 'Tap a stone to be your tossing stone',
-  aim: 'Swipe up to toss. A\u00a0faster swipe goes higher',
-  air: 'Quick, tap a stone to grab it!',
+  aim: () => (game.buah === 1 ? 'Swipe up to toss. A\u00a0faster swipe goes higher' : `Swipe up to toss, then pick\u00a0up ${stonesText(need())}`),
+  air: () => (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`),
 };
 
 function say(text, mood = '') {
@@ -88,7 +104,18 @@ function say(text, mood = '') {
 }
 function updateHud() {
   // Each collected stone fills one pebble with its own colour.
+  $('level-name').textContent = `Buah ${game.buah}`;
+  for (const input of document.querySelectorAll('[name=buah]')) {
+    const n = Number(input.value);
+    input.disabled = n > unlocked;
+    input.checked = n === game.buah;
+    input.setAttribute('aria-label', `Buah ${n}${n > unlocked ? ', locked' : ''}`);
+  }
+  // Pebbles stand in the groups they are picked up in.
+  const groups = C.BUAH[game.buah - 1];
+  const ends = groups.map((_, i) => groups.slice(0, i + 1).reduce((a, b) => a + b));
   [...$('pips').children].forEach((p, i) => {
+    p.classList.toggle('end', game.buah > 1 && ends.includes(i + 1));
     const stone = i < game.collected && stones.find((s) => s.where === 'hand' && s.slot === i + 1);
     p.classList.toggle('on', i < game.collected);
     if (stone) p.style.setProperty('--stone', stone.mesh.material.color.getStyle());
@@ -103,6 +130,7 @@ function updateHud() {
   $('stats').hidden = !tries;
   const over = ['won', 'lost'].includes(game.phase);
   $('again').hidden = !over;
+  $('again').textContent = game.next ? `Play Buah ${game.next}` : 'Play again';
   $('coins').textContent = store.coins;
   const reward = store.reward();
   $('store-open').disabled = ['scattering', 'air'].includes(game.phase); // no shopping while stones are moving
@@ -120,13 +148,15 @@ function updateSwipeHint() {
 function setPhase(phase) {
   game.phase = phase;
   document.body.dataset.phase = phase; // style.css shows the title and result card from this
-  if (PROMPTS[phase]) say(PROMPTS[phase]);
+  const prompt = PROMPTS[phase];
+  if (prompt) say(typeof prompt === 'function' ? prompt() : prompt);
   updateHud();
 }
 
 function newRound() {
   stones.forEach((s, i) => Object.assign(s, { where: 'hand', slot: i }));
-  Object.assign(game, { homeX: 0, collected: 0, tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0 });
+  Object.assign(game, { homeX: 0, collected: 0, tossStone: null, toss: null, grab: null, replay: null, lock: 0 });
+  Object.assign(game, { turn: 0, got: 0, queue: [], next: 0 });
   Object.assign(game, { roundSpeed: null, scoreSpeed: game.speed, early: false });
   setPhase('scatter');
 }
@@ -141,6 +171,10 @@ function finish(won, text) {
   }
   save(SCORES_KEY, JSON.stringify(scores));
   if (won) store.add('clears');
+  if (won && game.buah === unlocked && unlocked < C.BUAH.length) {
+    game.next = ++unlocked;
+    save(UNLOCKED_KEY, unlocked);
+  }
   if (won && !game.early) store.add('clean');
   game.scoreSpeed = game.roundSpeed;
   setPhase(won ? 'won' : 'lost');
@@ -165,7 +199,8 @@ function startToss(power, side) {
   game.toss = { from, toX, g, v, catchWindow, t: 0, end: (2 * v) / g };
   game.homeX = toX;
   game.tossStone.where = 'air';
-  game.picked = false;
+  game.got = 0;
+  game.queue = [];
   if (!game.roundSpeed || SPEED_NAMES.indexOf(game.speed) < SPEED_NAMES.indexOf(game.roundSpeed)) game.roundSpeed = game.speed;
   game.knowsSwipe = true;
   save('knowsSwipe', 'yes');
@@ -177,6 +212,11 @@ const inWindow = () => {
   return left <= game.toss.catchWindow && left >= -C.LATE_GRACE;
 };
 
+// Ask the hand to fetch a stone. If it is busy, the stone waits its turn.
+function claim(stone, foul) {
+  game.queue.push([stone, foul]);
+  if (!game.grab) startGrab(...game.queue.shift());
+}
 function startGrab(stone, foul) {
   game.grab = { stone, foul, t: 0, from: hand.root.position.clone(), taken: false };
 }
@@ -191,9 +231,10 @@ function grabLanded() {
   } else if (game.phase === 'air') {
     game.collected++;
     stone.slot = game.collected;
-    game.picked = true;
+    game.got++;
     updateHud();
     if (foul) loseTurn('You touched another stone');
+    else if (game.got < need()) say(`${need() - game.got} more!`);
     else say('Got it! Tap to catch when the ring is green');
   }
 }
@@ -209,13 +250,19 @@ function tryCatch() {
   game.toss = null;
   game.pulse = 1;
   clack(0.35);
-  if (game.picked) store.add('caught');
-  if (!game.picked) finish(false, 'You caught it, but picked up no stone');
-  else if (game.collected === 4) finish(true, 'Buah 1 cleared!');
-  else setPhase('aim');
+  const wanted = need();
+  if (game.got === wanted) store.add('caught', wanted);
+  if (!game.got) finish(false, 'You caught it, but picked up no stone');
+  else if (game.got < wanted) finish(false, `You caught it, but picked up only ${game.got} of ${wanted}`);
+  else if (game.collected === 4) finish(true, `Buah ${game.buah} cleared!`);
+  else {
+    game.turn++;
+    setPhase('aim');
+  }
 }
 function loseTurn(reason) {
   if (!game.grab?.taken) game.grab = null; // too late to pick this one up
+  game.queue = [];
   dropToss();
   finish(false, reason);
 }
@@ -243,10 +290,12 @@ function floorPoint(e) {
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
   return ray.ray.intersectPlane(ground, V(0, 0, 0));
 }
+// On the floor, and the hand is not already going for it.
+const isFree = (s) => s.where === 'floor' && s !== game.grab?.stone && !game.queue.some(([stone]) => stone === s);
 function stonesNear(point) {
   if (!point) return [];
   return stones
-    .filter((s) => s.where === 'floor')
+    .filter(isFree)
     .map((stone) => ({ stone, d: Math.hypot(stone.mesh.position.x - point.x, stone.mesh.position.z - point.z) }))
     .sort((a, b) => a.d - b.d);
 }
@@ -263,8 +312,29 @@ function trackSwipe(e) {
 function reachFor(e) {
   const near = stonesNear(floorPoint(e));
   if (!near.length || near[0].d > C.TAP_RADIUS) return false;
-  startGrab(near[0].stone, near[1]?.d < C.TOUCH_RADIUS);
+  // Touching a second stone picks it up too if this toss needs more. Otherwise it is a foul.
+  const second = near[1]?.d < C.TOUCH_RADIUS ? near[1].stone : null;
+  const both = game.phase === 'air' && second && room() > 1;
+  claim(near[0].stone, !!second && !both);
+  if (both) claim(second, false);
   return true;
+}
+// A finger sliding over more stones picks them up in the order it meets them.
+function sweep(from, to) {
+  if (!from || !to) return;
+  const path = new THREE.Line3(from, to);
+  const spot = V(0, 0, 0);
+  stones
+    .filter(isFree)
+    .map((stone) => {
+      const at = V(stone.mesh.position.x, from.y, stone.mesh.position.z);
+      const along = path.closestPointToPointParameter(at, true) || 0;
+      return { stone, along, d: path.at(along, spot).distanceTo(at) };
+    })
+    .filter(({ d }) => d < C.DRAG_RADIUS)
+    .sort((a, b) => a.along - b.along)
+    .slice(0, room())
+    .forEach(({ stone }) => claim(stone, false));
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -273,15 +343,14 @@ canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   press = {
     x: e.clientX, y: e.clientY, phase: game.phase, grabbed: false,
-    start: { y: e.clientY, time: e.timeStamp }, swiping: false,
+    start: { y: e.clientY, time: e.timeStamp }, swiping: false, at: floorPoint(e),
   };
   updateSwipeHint();
-  if (game.grab || game.lock > 0) return;
-  if (game.phase === 'choose') reachFor(e);
+  if (game.lock > 0) return;
+  if (game.phase === 'choose' && !game.grab) reachFor(e);
   else if (game.phase === 'air') {
-    if (game.picked) tryCatch();
-    else if (reachFor(e)) press.grabbed = true;
-    else if (inWindow()) tryCatch();
+    if (room() > 0 && reachFor(e)) press.grabbed = true;
+    else if (!game.grab && (game.got === need() || inWindow())) tryCatch();
   }
 });
 
@@ -289,13 +358,16 @@ canvas.addEventListener('pointermove', (e) => {
   if (!press || !e.isPrimary) return;
   trackSwipe(e);
   if (press.phase !== 'air' || game.phase !== 'air') return;
+  const from = press.at;
+  press.at = floorPoint(e);
   if (!press.grabbed) {
     // Dragging onto a stone also grabs it.
-    if (!game.grab && !game.picked && game.lock <= 0) press.grabbed = reachFor(e);
-  } else {
+    if (room() > 0 && game.lock <= 0) press.grabbed = reachFor(e);
+  } else if (room() > 0) sweep(from, press.at);
+  else {
     // Still dragging after a grab: brushing another stone is a foul.
-    const other = stonesNear(floorPoint(e)).find((n) => n.stone !== game.grab?.stone);
-    if (other && other.d < C.TOUCH_RADIUS) loseTurn('You touched another stone');
+    const [other] = stonesNear(press.at);
+    if (other?.d < C.TOUCH_RADIUS) loseTurn('You touched another stone');
   }
 });
 
@@ -318,12 +390,22 @@ canvas.addEventListener('pointerup', (e) => {
   if (phase === 'scatter') startScatter(power);
   else startToss(power, ((e.clientX - x) / innerHeight) * C.SWIPE_STEER);
 });
+// Without this, a low tap that ends the round also presses the button that appears under the finger.
+canvas.addEventListener('touchend', (e) => e.preventDefault());
 canvas.addEventListener('pointercancel', () => {
   press = null;
   updateSwipeHint();
 });
 
-$('again').addEventListener('click', newRound);
+function chooseBuah(n) {
+  game.buah = n;
+  save('buah', n);
+  newRound();
+}
+$('again').addEventListener('click', () => chooseBuah(game.next || game.buah));
+for (const input of document.querySelectorAll('[name=buah]')) {
+  input.addEventListener('change', () => { if (game.phase === 'scatter') chooseBuah(Number(input.value)); });
+}
 $('store-open').addEventListener('click', () => store.open(store.reward() ? 'challenges' : 'stones'));
 $('reward').addEventListener('click', () => store.open('challenges'));
 for (const input of document.querySelectorAll('[name=speed]')) {
@@ -367,6 +449,9 @@ function updateHand(dt) {
       roll = Math.PI;
       curl = 0.25;
       if (gr.t >= C.GRAB_DOWN) grabLanded();
+    } else if (game.queue.length) {
+      startGrab(...game.queue.shift()); // straight on to the next stone
+      roll = Math.PI;
     } else {
       const k = Math.min((gr.t - C.GRAB_DOWN) / C.GRAB_UP, 1);
       pos.lerpVectors(gr.over, goal, ease(k));
@@ -427,7 +512,7 @@ function updateToss(dt) {
   const left = Math.max(t.end - t.t, 0);
   ring.position.set(t.toX, t.from.y, t.from.z);
   // A tap would catch right now: ding once and pop the ring.
-  const ready = game.picked && !game.grab && inWindow();
+  const ready = game.got === need() && !game.grab && inWindow();
   if (ready && t.readyAt === undefined) {
     t.readyAt = t.t;
     ding();
@@ -437,15 +522,19 @@ function updateToss(dt) {
   ring.scale.setScalar(1 + left * 0.5 + pop * 0.35);
   ring.material.color.set(inWindow() ? 0x2fe06a : 0xffffff);
   ring.material.opacity = inWindow() ? 1 : 0.55;
-  if (t.t > t.end + C.LATE_GRACE) loseTurn(game.picked ? 'You missed the catch' : 'Too slow, the stone fell');
+  if (t.t > t.end + C.LATE_GRACE) {
+    const { got } = game;
+    loseTurn(got === need() ? 'You missed the catch' : got ? `Too slow, you picked up ${got} of ${need()}` : 'Too slow, the stone fell');
+  }
 }
 
 // Light up the stones that can be tapped right now.
 function updateGlow(dt) {
-  const pickTime = !game.grab && (game.phase === 'choose' || (game.phase === 'air' && !game.picked));
+  const pickTime = (game.phase === 'choose' && !game.grab) || (game.phase === 'air' && room() > 0);
   const bright = 0.8 + 0.2 * Math.sin(game.time * 5);
-  for (const { mesh, glow, where } of stones) {
-    const target = pickTime && where === 'floor' ? bright : 0;
+  for (const stone of stones) {
+    const { mesh, glow, where } = stone;
+    const target = pickTime && isFree(stone) ? bright : 0;
     glow.material.opacity += (target - glow.material.opacity) * (1 - Math.exp(-18 * dt));
     glow.visible = where === 'floor' && glow.material.opacity > 0.01;
     glow.position.set(mesh.position.x, 0.015, mesh.position.z);

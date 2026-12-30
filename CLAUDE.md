@@ -3,7 +3,7 @@
 A 3D browser game of Batu Seremban (Malaysian five stones), built with Three.js, Rapier physics and Vite.
 It is a portfolio piece and a game to share with friends. **Phones come first**; desktop should also work.
 
-Built so far: **Buah 1 only** (pick up the 4 floor stones one at a time), plus a store for stone sets and backgrounds. What comes next is not decided,
+Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once), plus a store for stone sets and backgrounds. What comes next is not decided,
 so don't start new levels or features unprompted.
 
 ## Commands
@@ -14,10 +14,13 @@ so don't start new levels or features unprompted.
 
 ## Rules as implemented
 
-- Choose one of the 5 scattered stones as the tossing stone. Each toss: grab one floor stone, then catch.
-- Losing: missing the catch, catching without a pickup, or touching a second stone.
+- Choose one of the 5 scattered stones as the tossing stone. Each toss: grab as many floor stones as the Buah needs, then catch.
+- Losing: missing the catch, catching with too few stones, or touching more stones than the toss needs.
+- Clearing a Buah unlocks the next. Any unlocked Buah can be chosen before the scatter; a miss retries the same one.
+- The order of picking up is in `BUAH` in `src/config.js`, and follows Malaysian competition rules (Buah 3 is one, then three).
+- Stones are picked up by tapping them in turn or sliding a finger over them.
 - Tapping to catch too early is not a loss; it only freezes the hand briefly.
-- Scores and streaks are saved per speed. A round counts for the slowest speed used in it.
+- Scores and streaks are saved per speed, all Buah together. A round counts for the slowest speed used in it.
 - Coins come only from challenges and buy only looks. Nothing in the store may change how the game plays.
 - Traditional rules and variations differ. Ask before changing or adding a rule.
 

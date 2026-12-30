@@ -21,12 +21,13 @@ fieldset input:focus-visible + span, button:focus-visible { outline: 3px solid #
 
 /* Top: level and pebbles on the left, settings on the right. */
 header { top: env(safe-area-inset-top, 0px); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-#level, #speeds, #mute, #store-open, #message, #stats { background: var(--ink); box-shadow: 0 3px 0 #0a2227, 0 6px 14px #2d140533; }
+#level, #speeds, #buah, #mute, #store-open, #message, #stats { background: var(--ink); box-shadow: 0 3px 0 #0a2227, 0 6px 14px #2d140533; }
 #level { padding: 8px 14px 11px; border-radius: 16px; }
 h2 { font-size: 20px; line-height: 1.2; }
 #pips { display: flex; gap: 5px; margin-top: 5px; }
 #pips i { width: 19px; height: 16px; border-radius: 55% 45% 50% 50% / 60% 55% 45% 40%; background: #0a2227; box-shadow: inset 0 0 0 2px #7fa3a8; }
 #pips i.on { background: var(--stone); box-shadow: inset 0 0 0 2px var(--paper), inset -3px -4px 3px #0004; animation: pop 0.35s ease-out; }
+#pips .end:not(:last-child) { margin-right: 7px; }
 #settings { display: flex; flex-direction: column; align-items: flex-end; gap: 11px; }
 fieldset { pointer-events: auto; position: relative; border: 0; margin: 0; padding: 4px; min-width: 0; display: grid; grid-template-columns: repeat(3, auto); border-radius: 16px; }
 legend { float: left; grid-column: 1 / -1; padding: 3px 10px 2px; font-size: 13px; line-height: 1.3; color: #bdd3d5; } /* floating keeps it inside the panel */
@@ -47,14 +48,21 @@ fieldset input:checked + span { background: var(--gold); color: var(--ink); font
 #mute[aria-pressed="true"] .waves, #mute[aria-pressed="false"] .cross { display: none; }
 
 /* The game's name, until the stones are scattered. */
-#title { position: fixed; left: 16px; right: 16px; top: max(21%, 168px); text-align: center; color: var(--ink); pointer-events: none; opacity: 0; transform: translateY(-14px); transition: opacity 0.3s, transform 0.3s; }
+#title { position: fixed; left: 16px; right: 16px; top: max(21%, 168px); text-align: center; color: var(--ink); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-14px); transition: opacity 0.3s, transform 0.3s, visibility 0.3s; }
 #title h1 { font-size: clamp(44px, 14.5vw, 84px); font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; color: var(--paper); text-shadow: 0 2px 0 var(--ink), 0 5px 0 var(--ink), 0 0 5px var(--ink), 0 10px 22px #2d140580; text-wrap: balance; }
 #title p { display: inline-block; margin-top: 16px; padding: 3px 14px; border-radius: 99px; background: var(--gold); font-size: 17px; font-weight: 700; }
-body:is(:not([data-phase]), [data-phase="scatter"]) #title { opacity: 1; transform: none; }
+body:is(:not([data-phase]), [data-phase="scatter"]) #title { opacity: 1; visibility: visible; transform: none; }
+#buah { width: max-content; margin: 14px auto 0; grid-template-columns: auto repeat(4, 48px); align-items: center; color: var(--paper); pointer-events: none; }
+[data-phase="scatter"] #buah { pointer-events: auto; }
+#buah b { padding: 0 8px 0 12px; font-size: 15px; }
+#buah span { position: relative; padding: 0; font-size: 18px; font-weight: 700; }
+#buah svg { display: none; position: absolute; right: 4px; bottom: 5px; width: 15px; height: 15px; fill: none; color: #bdd3d5; stroke: currentColor; stroke-width: 2.5; }
+#buah :disabled + span { color: #7fa3a8; cursor: default; }
+#buah :disabled + span svg { display: block; }
 
 /* Bottom: what to do now, and the scores. */
 footer { bottom: env(safe-area-inset-bottom, 0px); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-#message { padding: 10px 16px; border-radius: 18px; font-size: 18px; line-height: 1.3; font-weight: 600; max-width: 40ch; text-wrap: balance; }
+#message { padding: 10px 16px; border-radius: 18px; font-size: 18px; line-height: 1.3; font-weight: 600; max-width: 40ch; text-wrap: balance; white-space: pre-line; }
 #stats { display: flex; gap: 12px; padding: 3px 14px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
 #stats-speed { display: none; color: var(--gold); } /* the lit speed button already says it, until the round ends */
 :is([data-phase="won"], [data-phase="lost"]) #stats-speed { display: block; }
@@ -141,14 +149,16 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
 @media (orientation: portrait) and (max-height: 700px) {
   #title { top: max(27%, 158px); }
   #title p { display: none; }
+  #swipe { height: 22vh; }
 }
 /* Sideways phones: messages go in the corner, clear of the hand and the catch ring. */
 @media (orientation: landscape) and (max-height: 500px) {
   footer { right: auto; width: calc(50vw - 40vh); padding-right: 0; align-items: flex-start; text-align: left; }
   #message { font-size: 16px; padding: 8px 14px; }
   #title { top: 12px; }
-  #title h1 { font-size: 40px; }
-  #title p { margin-top: 10px; font-size: 15px; }
+  #title h1 { font-size: min(40px, 5.2vw); }
+  #title p { display: none; }
+  #buah { margin-top: 12px; }
   :is([data-phase="won"], [data-phase="lost"]) footer { left: var(--edge-left); width: calc(50vw - 40vh); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); margin-left: 0; padding-bottom: 12px; gap: 8px; align-items: center; text-align: center; }
   #message.good, #message.bad { padding: 16px 10px 7px; font-size: 16px; }
   :is([data-phase="won"], [data-phase="lost"]) #stats { padding: 0 12px; }
