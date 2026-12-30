@@ -1,0 +1,74 @@
+# Batu Seremban
+
+A 3D browser game of Batu Seremban (Malaysian five stones), built with Three.js, Rapier physics and Vite.
+It is a portfolio piece and a game to share with friends. **Phones come first**; desktop should also work.
+
+Built so far: **Buah 1 only** (pick up the 4 floor stones one at a time). What comes next is not decided,
+so don't start new levels or features unprompted.
+
+## Commands
+
+- `npm run dev`: dev server, and the only mode with `window.__game`
+- `npm run build`: production build into `dist/` (git-ignored)
+- `npm run preview`: serves the last build; add `-- --host` to open it from a phone on the same network
+
+## Rules as implemented
+
+- Choose one of the 5 scattered stones as the tossing stone. Each toss: grab one floor stone, then catch.
+- Losing: missing the catch, catching without a pickup, or touching a second stone.
+- Tapping to catch too early is not a loss; it only freezes the hand briefly.
+- Traditional rules and variations differ. Ask before changing or adding a rule.
+
+## How the code fits together
+
+- `src/main.js`: game state, rules, input, HUD and the frame loop
+- `src/config.js`: tuning numbers
+- `src/physics.js`: Rapier simulation, and the check that a scatter is fair
+- `src/scene.js`: renderer, lights, floor, stones, and a camera that backs up until the play area fits
+- `src/hand.js`: hand model, finger curl, and the palm slots where held stones sit
+- `src/sound.js`: sound effects
+- `index.html`, `src/style.css`: HUD markup and styling
+
+**Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`
+after each good catch, ending in `won` or `lost`. "Play again" returns to `scatter`. Input handlers check
+the phase, so a new phase needs its input and its `PROMPTS` text handled too.
+
+**Stone state** (`stone.where`): `hand`, `floor`, `air` or `replay`. It decides what moves the stone each frame.
+
+**Physics is simulated up front, then replayed.** `simulate()` runs a whole throw at once and records every
+frame plus the times of impact sounds; `updateReplay()` plays it back. This lets `scatter()` re-roll up to
+40 times until no stone is out of bounds or stacked, before the player sees anything. `drop()` uses the same
+path for a missed stone. The toss itself is a plain formula in `updateToss()`, not Rapier, so catch timing is exact.
+
+## Conventions
+
+- Gameplay "feel" numbers go in `src/config.js`. A few still sit elsewhere (swipe-to-power in `main.js`,
+  throw forces in `physics.js`).
+- Sounds and textures are generated in code. There are no asset files; keep it that way.
+- A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
+- Input uses pointer events, so touch and mouse share one path. Don't add separate handlers.
+
+## Testing
+
+There are no automated tests. Run `npm run dev` and use `window.__game` in the browser console:
+
+- `__game.game.paused = true` stops the clock; `__game.step(seconds)` then advances it by hand
+- `game` holds live state (`phase`, `collected`, `toss`, ...); `stones` holds each stone's `mesh` and `where`
+- `toScreen(position)` turns a 3D position into screen pixels, to know where to tap
+- `scatter(stones.map((s) => s.hull), power)` runs a throw without playing it; `bad: 0` in the result means a fair layout
+
+Check every gameplay change with **both touch and mouse**: a full win, a missed catch, and a too-early tap.
+Use a phone-sized portrait screen as well as a desktop one.
+
+## Deployment
+
+Every push to `main` publishes to https://suhailazmin.github.io/batu-seremban/ through
+`.github/workflows/deploy.yml`. There is no staging. **Ask before every push.**
+Keep `base: './'` in `vite.config.js`; the site lives in a subfolder and absolute paths would break it.
+
+## Working rules
+
+- Ask before adding a dependency.
+- Keep changes small and focused.
+- Run `npm run build` before saying a task is done.
+- Don't commit or push unless asked.
