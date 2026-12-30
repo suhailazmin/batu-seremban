@@ -88,6 +88,7 @@ game.scoreSpeed = game.speed; // whose score is on screen
 const need = () => C.BUAH[game.buah - 1][game.turn]; // stones to pick up on this toss
 // Stones the player may still touch on this toss.
 const room = () => need() - game.got - game.queue.length - (game.grab && !game.grab.taken ? 1 : 0);
+const speedText = (speed) => speed[0].toUpperCase() + speed.slice(1);
 const stonesText = (n) => (n === 1 ? '1 stone' : `${n} stones`);
 
 const RULES = ['', 'Pick up two at a time.', 'Pick up one, then three.', 'Pick up all four at once.'];
@@ -123,8 +124,7 @@ function updateHud() {
   });
   $('pips').setAttribute('aria-label', `${game.collected} of 4 stones collected`);
   const { tries, clears, streak, best } = scores[game.scoreSpeed];
-  const speedLabel = game.scoreSpeed[0].toUpperCase() + game.scoreSpeed.slice(1);
-  $('stats-speed').textContent = `${speedLabel} speed`;
+  $('stats-speed').textContent = `${speedText(game.scoreSpeed)} speed`;
   $('stats-clears').textContent = `${clears} of ${tries}`;
   $('stats-streak').textContent = streak;
   $('stats-best').textContent = best;
@@ -132,6 +132,7 @@ function updateHud() {
   const over = ['won', 'lost'].includes(game.phase);
   $('again').hidden = !over;
   $('again').textContent = game.next ? `Play Buah ${game.next}` : 'Play again';
+  $('share').hidden = game.phase !== 'won';
   $('coins').textContent = store.coins;
   const reward = store.reward();
   $('store-open').disabled = ['scattering', 'air'].includes(game.phase); // no shopping while stones are moving
@@ -409,6 +410,23 @@ $('again').addEventListener('click', () => chooseBuah(game.next || game.buah));
 for (const input of document.querySelectorAll('[name=buah]')) {
   input.addEventListener('change', () => { if (game.phase === 'scatter') chooseBuah(Number(input.value)); });
 }
+// Opens the phone's own share menu. Browsers without one copy the text instead.
+$('share').addEventListener('click', async () => {
+  const { streak } = scores[game.roundSpeed];
+  const text = `I cleared Buah ${game.buah} on ${speedText(game.roundSpeed)} in Batu Seremban${streak > 1 ? `, ${streak} wins in a row` : ''}! Can you?`;
+  const url = document.querySelector('[property="og:url"]').content;
+  if (navigator.share) {
+    try {
+      return await navigator.share({ text, url });
+    } catch (error) {
+      if (['AbortError', 'InvalidStateError'].includes(error.name)) return; // closed by the player, or already open
+    }
+  }
+  let copied = true;
+  try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { copied = false; }
+  if (game.phase !== 'won') return; // already playing again
+  say(copied ? 'Copied! Now paste it to a friend' : 'Sharing does not work in this browser', copied ? 'good' : 'bad');
+});
 $('store-open').addEventListener('click', () => store.open(store.reward() ? 'challenges' : 'stones'));
 $('reward').addEventListener('click', () => store.open('challenges'));
 for (const input of document.querySelectorAll('[name=speed]')) {

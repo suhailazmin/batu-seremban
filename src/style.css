@@ -87,6 +87,9 @@ footer { bottom: env(safe-area-inset-bottom, 0px); display: flex; flex-direction
 #again { flex: 1; }
 .main { border: 0; border-radius: 14px; background: var(--gold); color: var(--ink); font-weight: 700; box-shadow: 0 4px 0 #b57d12; }
 .main:active { transform: translateY(3px); box-shadow: 0 1px 0 #b57d12; }
+#share { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 50px; border: 2px solid var(--gold); border-radius: 14px; background: none; color: var(--paper); font-weight: 700; }
+#share svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#next:has(#reward:not([hidden])) #share span { display: none; } /* only the picture when a reward needs the room */
 #reward { border: 2px solid var(--gold); border-radius: 14px; background: var(--rose); color: #fff; animation: pop 0.35s ease-out; }
 
 /* The store window. */
@@ -168,6 +171,10 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
   #next { width: calc(100% - 24px); }
   #next { gap: 6px; }
   #next button { min-height: 44px; padding: 0 4px; font-size: 14px; }
+  /* Three buttons do not fit side by side here, so Play gets its own row and the speed line makes room. */
+  footer:has(#share:not([hidden])):has(#reward:not([hidden])) { & #next { flex-wrap: wrap; } & #again { flex-basis: 100%; } & #share, & #reward { flex: 1; } & #stats-speed { display: none; } }
+  #share { min-width: 44px; }
+  #share span { display: none; }
   #reward .coins { gap: 3px; }
 }
 [hidden] { display: none !important; }

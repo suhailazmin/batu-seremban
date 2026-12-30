@@ -1,0 +1,57 @@
+# Batu Seremban
+
+A 3D browser game of **Batu Seremban**, the Malaysian version of five stones. Toss a stone, grab the others from the mat, and catch it before it lands.
+
+**[Play it here](https://suhailazmin.github.io/batu-seremban/)**, on a phone or a computer. There is nothing to install.
+
+[![Five stones on a woven mat, with a hand ready to catch](public/preview.jpg)](https://suhailazmin.github.io/batu-seremban/)
+
+## How to play
+
+1. Swipe up to scatter the five stones.
+2. Tap one to be your tossing stone.
+3. Swipe up to toss it. A faster swipe goes higher and gives you more time.
+4. While it is in the air, tap the stones you need, or slide a finger over them.
+5. Tap again to catch when the ring turns green.
+
+You lose the round if you miss the catch, pick up too few stones, or touch one you don't need.
+
+| Level | Pick up |
+| --- | --- |
+| Buah 1 | One stone at a time |
+| Buah 2 | Two at a time |
+| Buah 3 | One, then three |
+| Buah 4 | All four at once |
+
+Clearing a level unlocks the next. There are three toss speeds, and challenges that earn coins for new stone sets and backgrounds. These only change how the game looks, never how it plays.
+
+## How it works
+
+Built with [Three.js](https://threejs.org/), [Rapier](https://rapier.rs/) physics and [Vite](https://vite.dev/), in plain JavaScript.
+
+- **Throws are worked out before you see them.** The game simulates the whole scatter at once and records every frame. If stones land out of reach or on top of each other, it throws again, up to 40 times, then plays back the good one. The physics stays real, and the layout stays fair.
+- **The toss is a formula, not a simulation.** That keeps the timing of each catch exact.
+- **Everything is made in code.** The hand, stones, woven mat, backgrounds and sounds are all generated in the browser. The only image file is the preview picture above.
+- **One set of controls.** Touch and mouse share the same code, and the camera moves back until the play area fits any screen shape.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org/) (the live site is built with version 24).
+
+```sh
+npm install
+npm run dev
+```
+
+`npm run build` makes the production version in `dist/`, and `npm run preview` serves it.
+
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| `src/main.js` | Rules, input and the frame loop |
+| `src/config.js` | Every number that tunes how the game feels |
+| `src/physics.js` | The scatter simulation and the fairness check |
+| `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |
+| `src/looks.js`, `src/store.js` | Stone sets, backgrounds, coins and challenges |
+| `src/sound.js`, `src/save.js` | Sound effects and saved progress |
