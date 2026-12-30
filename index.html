@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Batu Seremban</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Batu Seremban game"></canvas>
+    <header>
+      <div>
+        <h1>Buah 1</h1>
+        <div id="pips" role="img" aria-label="0 of 4 stones collected"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <fieldset id="speeds">
+        <legend>Toss speed</legend>
+        <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
+        <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
+        <label><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
+      </fieldset>
+    </header>
+    <footer>
+      <p id="message" aria-live="polite">Loading…</p>
+      <button id="again" hidden>Play again</button>
+      <p id="stats"></p>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
