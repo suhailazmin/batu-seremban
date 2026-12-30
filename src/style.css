@@ -23,4 +23,20 @@ footer p { margin: 0; }
 #message.good { background: #2c6b3f; color: #fff; }
 button { pointer-events: auto; font: inherit; font-size: 18px; padding: 10px 24px; border-radius: 10px; border: 2px solid #38200f; background: #38200f; color: #fff6e2; cursor: pointer; }
 #stats { font-size: 14px; background: #fff6e2; padding: 1px 10px; border-radius: 6px; }
+#settings { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#mute { width: 44px; height: 44px; padding: 8px; background: #fff6e2; }
+#mute svg { display: block; width: 100%; height: 100%; fill: none; stroke: #38200f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#mute .speaker { fill: #38200f; }
+#mute[aria-pressed="true"] .waves, #mute[aria-pressed="false"] .cross { display: none; }
+#swipe { position: fixed; left: calc(50% + 70px); bottom: calc(120px + env(safe-area-inset-bottom, 0px)); height: min(28vh, 220px); pointer-events: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#swipe .edge { stroke: #38200f; stroke-width: 11; }
+#swipe .arrow { stroke: #fff6e2; stroke-width: 6; }
+#swipe .finger { fill: #fff6e2; stroke: #38200f; stroke-width: 3; animation: swipe-up 1.6s ease-in-out infinite; }
+@keyframes swipe-up {
+  0% { transform: translateY(0); opacity: 0; }
+  15%, 25% { transform: translateY(0); opacity: 1; }
+  65% { transform: translateY(-100px); opacity: 1; }
+  80%, 100% { transform: translateY(-100px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #swipe .finger { animation: none; } }
 [hidden] { display: none !important; }

@@ -81,6 +81,31 @@ function plankTexture(renderer) {
   return t;
 }
 
+// Soft light on the floor around a stone that can be tapped.
+let glowTexture;
+export function createGlow() {
+  if (!glowTexture) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, 'rgba(255,250,205,1)');
+    fade.addColorStop(0.6, 'rgba(255,246,180,0.95)');
+    fade.addColorStop(1, 'rgba(255,240,150,0)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 128, 128);
+    glowTexture = new THREE.CanvasTexture(c);
+    glowTexture.colorSpace = THREE.SRGBColorSpace;
+  }
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(STONE_R * 4.2, STONE_R * 4.2),
+    new THREE.MeshBasicMaterial({ map: glowTexture, transparent: true, opacity: 0, depthWrite: false }),
+  );
+  glow.rotation.x = -Math.PI / 2;
+  glow.visible = false;
+  return glow;
+}
+
 const COLORS = [0x6f7a80, 0xe9e2d2, 0x8c4a35, 0x3f4a4d, 0xb7a27e];
 
 export function createStone(i) {

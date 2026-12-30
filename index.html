@@ -13,13 +13,32 @@
         <h1>Buah 1</h1>
         <div id="pips" role="img" aria-label="0 of 4 stones collected"><i></i><i></i><i></i><i></i></div>
       </div>
-      <fieldset id="speeds">
-        <legend>Toss speed</legend>
-        <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
-        <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
-        <label><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
-      </fieldset>
+      <div id="settings">
+        <fieldset id="speeds">
+          <legend>Toss speed</legend>
+          <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
+          <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
+          <label><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
+        </fieldset>
+        <button id="mute" aria-label="Mute sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+            <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
+          </svg>
+        </button>
+      </div>
     </header>
+    <!-- Shows new players how to swipe, until their first toss. -->
+    <svg id="swipe" viewBox="0 0 80 200" aria-hidden="true" hidden>
+      <path class="edge" d="M40 130V14M24 30L40 12L56 30" />
+      <path class="arrow" d="M40 130V14M24 30L40 12L56 30" />
+      <g class="finger">
+        <rect x="12" y="154" width="56" height="42" rx="15" />
+        <path d="M30 168V122a10 10 0 0 1 20 0V168" />
+        <path d="M36 122a4 4 0 0 1 8 0v3h-8z" />
+      </g>
+    </svg>
     <footer>
       <p id="message" aria-live="polite">Loading…</p>
       <button id="again" hidden>Play again</button>

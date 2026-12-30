@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import * as C from './config.js';
 import { createHand } from './hand.js';
 import { drop, initPhysics, scatter, STEP } from './physics.js';
-import { createScene, createStone } from './scene.js';
-import { cheer, clack, sad, unlockSound, whoosh } from './sound.js';
+import { createGlow, createScene, createStone } from './scene.js';
+import { cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const canvas = $('game');
 const { renderer, scene, camera } = createScene(canvas);
 
-const stones = [0, 1, 2, 3, 4].map((i) => ({ ...createStone(i), where: 'hand', slot: i }));
-stones.forEach((s) => scene.add(s.mesh));
+const stones = [0, 1, 2, 3, 4].map((i) => ({ ...createStone(i), glow: createGlow(), where: 'hand', slot: i }));
+stones.forEach((s) => scene.add(s.mesh, s.glow));
 const hand = createHand();
 scene.add(hand.root);
 
@@ -23,14 +23,26 @@ const ring = new THREE.Mesh(
 ring.rotation.x = Math.PI / 2;
 ring.renderOrder = 5;
 scene.add(ring);
+// Fills the ring when it is time to catch, so the signal is not only a colour change.
+const ringFill = new THREE.Mesh(
+  new THREE.CircleGeometry(0.75, 48),
+  new THREE.MeshBasicMaterial({ color: 0x2fe06a, transparent: true, opacity: 0.35, depthTest: false, side: THREE.DoubleSide }),
+);
+ringFill.renderOrder = 4;
+ring.add(ringFill);
+
+// Choices remembered between visits.
+const load = (key) => { try { return localStorage[key]; } catch { /* storage blocked */ } };
+const save = (key, value) => { try { localStorage[key] = value; } catch { /* storage blocked */ } };
 
 const HOME = V(0, 0.65, 2.6);
 // phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
 const game = {
   phase: 'loading', speed: 'slow', homeX: 0, collected: 0, tries: 0, clears: 0,
   tossStone: null, toss: null, picked: false, grab: null, replay: null, lock: 0, pulse: 0,
+  time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
 };
-try { game.speed = C.SPEEDS[localStorage.speed] ? localStorage.speed : 'slow'; } catch { /* storage blocked */ }
+if (C.SPEEDS[load('speed')]) game.speed = load('speed');
 
 const PROMPTS = {
   scatter: 'Swipe up to scatter the stones',
@@ -50,6 +62,11 @@ function updateHud() {
   $('stats').textContent = `Cleared ${game.clears} of ${game.tries} tries`;
   $('stats').hidden = !game.tries;
   $('again').hidden = !['won', 'lost'].includes(game.phase);
+  updateSwipeHint();
+}
+// The moving finger. Steps aside while the player is touching the screen.
+function updateSwipeHint() {
+  $('swipe').toggleAttribute('hidden', game.knowsSwipe || !!press || !['scatter', 'aim'].includes(game.phase));
 }
 function setPhase(phase) {
   game.phase = phase;
@@ -88,6 +105,8 @@ function startToss(power, side) {
   game.homeX = toX;
   game.tossStone.where = 'air';
   game.picked = false;
+  game.knowsSwipe = true;
+  save('knowsSwipe', 'yes');
   whoosh();
   setPhase('air');
 }
@@ -132,6 +151,7 @@ function tryCatch() {
   else setPhase('aim');
 }
 function loseTurn(reason) {
+  if (!game.grab?.taken) game.grab = null; // too late to pick this one up
   dropToss();
   finish(false, reason);
 }
@@ -168,6 +188,14 @@ function stonesNear(point) {
 }
 
 let press = null;
+// Start timing a swipe when the finger really moves up, so holding still first doesn't weaken it.
+function trackSwipe(e) {
+  if (press.swiping) return;
+  const seconds = Math.min((e.timeStamp - press.start.time) / 1000, C.SWIPE_MIN_TIME);
+  press.swiping = (press.start.y - e.clientY) / innerHeight > C.SWIPE_SLOW * seconds;
+  if (press.swiping) press.start.time = e.timeStamp - seconds * 1000;
+  else press.start = { y: e.clientY, time: e.timeStamp };
+}
 function reachFor(e) {
   const near = stonesNear(floorPoint(e));
   if (!near.length || near[0].d > C.TAP_RADIUS) return false;
@@ -179,7 +207,11 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary) return;
   unlockSound();
   canvas.setPointerCapture(e.pointerId);
-  press = { x: e.clientX, y: e.clientY, time: e.timeStamp, phase: game.phase, grabbed: false };
+  press = {
+    x: e.clientX, y: e.clientY, phase: game.phase, grabbed: false,
+    start: { y: e.clientY, time: e.timeStamp }, swiping: false,
+  };
+  updateSwipeHint();
   if (game.grab || game.lock > 0) return;
   if (game.phase === 'choose') reachFor(e);
   else if (game.phase === 'air') {
@@ -190,7 +222,9 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (!press || !e.isPrimary || press.phase !== 'air' || game.phase !== 'air') return;
+  if (!press || !e.isPrimary) return;
+  trackSwipe(e);
+  if (press.phase !== 'air' || game.phase !== 'air') return;
   if (!press.grabbed) {
     // Dragging onto a stone also grabs it.
     if (!game.grab && !game.picked && game.lock <= 0) press.grabbed = reachFor(e);
@@ -203,8 +237,10 @@ canvas.addEventListener('pointermove', (e) => {
 
 canvas.addEventListener('pointerup', (e) => {
   if (!press || !e.isPrimary) return;
-  const { x, y, time, phase } = press;
+  trackSwipe(e);
+  const { x, y, start, phase } = press;
   press = null;
+  updateSwipeHint();
   if (phase !== game.phase || game.grab) return;
   if (phase !== 'scatter' && phase !== 'aim') return;
   const up = (y - e.clientY) / innerHeight;
@@ -212,21 +248,35 @@ canvas.addEventListener('pointerup', (e) => {
     say('Swipe up, not just a tap');
     return;
   }
-  const speed = up / Math.max((e.timeStamp - time) / 1000, 0.03); // screen heights per second
+  const seconds = Math.max((e.timeStamp - start.time) / 1000, C.SWIPE_MIN_TIME);
+  const speed = (start.y - e.clientY) / innerHeight / seconds; // screen heights per second
   const power = THREE.MathUtils.clamp((speed - C.SWIPE_SLOW) / (C.SWIPE_FAST - C.SWIPE_SLOW), 0, 1);
   if (phase === 'scatter') startScatter(power);
   else startToss(power, ((e.clientX - x) / innerHeight) * C.SWIPE_STEER);
 });
-canvas.addEventListener('pointercancel', () => (press = null));
+canvas.addEventListener('pointercancel', () => {
+  press = null;
+  updateSwipeHint();
+});
 
 $('again').addEventListener('click', newRound);
 for (const input of document.querySelectorAll('[name=speed]')) {
   input.checked = input.value === game.speed;
   input.addEventListener('change', () => {
     game.speed = input.value; // used from the next toss
-    try { localStorage.speed = input.value; } catch { /* storage blocked */ }
+    save('speed', input.value);
   });
 }
+function mute(on) {
+  setMuted(on);
+  $('mute').setAttribute('aria-pressed', on);
+}
+mute(load('muted') === 'yes');
+$('mute').addEventListener('click', () => {
+  const on = $('mute').getAttribute('aria-pressed') !== 'true';
+  mute(on);
+  save('muted', on ? 'yes' : 'no');
+});
 
 // ---------- Every frame ----------
 const ease = (t) => t * t * (3 - 2 * t);
@@ -308,18 +358,40 @@ function updateToss(dt) {
   s.rotation.z += dt * 2;
   const left = Math.max(t.end - t.t, 0);
   ring.position.set(t.toX, t.from.y, t.from.z);
-  ring.scale.setScalar(1 + left * 0.5);
+  // A tap would catch right now: ding once and pop the ring.
+  const ready = game.picked && !game.grab && inWindow();
+  if (ready && t.readyAt === undefined) {
+    t.readyAt = t.t;
+    ding();
+  }
+  const pop = ready ? Math.max(0, 1 - (t.t - t.readyAt) / 0.18) : 0;
+  ringFill.visible = ready;
+  ring.scale.setScalar(1 + left * 0.5 + pop * 0.35);
   ring.material.color.set(inWindow() ? 0x2fe06a : 0xffffff);
   ring.material.opacity = inWindow() ? 1 : 0.55;
   if (t.t > t.end + C.LATE_GRACE) loseTurn(game.picked ? 'You missed the catch' : 'Too slow, the stone fell');
 }
 
+// Light up the stones that can be tapped right now.
+function updateGlow(dt) {
+  const pickTime = !game.grab && (game.phase === 'choose' || (game.phase === 'air' && !game.picked));
+  const bright = 0.8 + 0.2 * Math.sin(game.time * 5);
+  for (const { mesh, glow, where } of stones) {
+    const target = pickTime && where === 'floor' ? bright : 0;
+    glow.material.opacity += (target - glow.material.opacity) * (1 - Math.exp(-18 * dt));
+    glow.visible = where === 'floor' && glow.material.opacity > 0.01;
+    glow.position.set(mesh.position.x, 0.015, mesh.position.z);
+  }
+}
+
 const spot = V(0, 0, 0);
 function update(dt) {
+  game.time += dt;
   game.lock = Math.max(0, game.lock - dt);
   updateReplay(dt);
   updateToss(dt);
   updateHand(dt);
+  updateGlow(dt);
   for (const s of stones) {
     if (s.where === 'hand') s.mesh.position.lerp(hand.slot(s.slot, spot), 1 - Math.exp(-40 * dt));
   }

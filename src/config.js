@@ -19,6 +19,7 @@ export const EARLY_LOCK = 0.25; // seconds the hand is frozen after tapping too 
 export const SWIPE_MIN = 0.05; // shorter than this part of the screen = just a tap
 export const SWIPE_SLOW = 0.6; // this speed or slower = softest throw
 export const SWIPE_FAST = 3.2; // this speed or faster = hardest throw
+export const SWIPE_MIN_TIME = 0.03; // seconds; the shortest a swipe can count as, and a longer gap in movement = finger held still
 export const SWIPE_STEER = 1.6; // how much a sideways swipe moves the toss
 
 export const TAP_RADIUS = 0.55; // how near a tap must be to a stone
