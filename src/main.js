@@ -64,7 +64,7 @@ const PROMPTS = {
   scatter: 'Swipe up to scatter the stones',
   scattering: 'Scattering…',
   choose: 'Tap a stone to be your tossing stone',
-  aim: 'Swipe up to toss. A faster swipe goes higher',
+  aim: 'Swipe up to toss. A\u00a0faster swipe goes higher',
   air: 'Quick, tap a stone to grab it!',
 };
 
@@ -73,11 +73,19 @@ function say(text, mood = '') {
   $('message').className = mood;
 }
 function updateHud() {
-  [...$('pips').children].forEach((p, i) => p.classList.toggle('on', i < game.collected));
+  // Each collected stone fills one pebble with its own colour.
+  [...$('pips').children].forEach((p, i) => {
+    const stone = i < game.collected && stones.find((s) => s.where === 'hand' && s.slot === i + 1);
+    p.classList.toggle('on', i < game.collected);
+    if (stone) p.style.setProperty('--stone', stone.mesh.material.color.getStyle());
+  });
   $('pips').setAttribute('aria-label', `${game.collected} of 4 stones collected`);
   const { tries, clears, streak, best } = scores[game.scoreSpeed];
   const speedLabel = game.scoreSpeed[0].toUpperCase() + game.scoreSpeed.slice(1);
-  $('stats').textContent = `${speedLabel}: ${clears} of ${tries} cleared · Streak ${streak} · Best ${best}`;
+  $('stats-speed').textContent = `${speedLabel} speed`;
+  $('stats-clears').textContent = `${clears} of ${tries}`;
+  $('stats-streak').textContent = streak;
+  $('stats-best').textContent = best;
   $('stats').hidden = !tries;
   $('again').hidden = !['won', 'lost'].includes(game.phase);
   updateSwipeHint();
@@ -88,6 +96,7 @@ function updateSwipeHint() {
 }
 function setPhase(phase) {
   game.phase = phase;
+  document.body.dataset.phase = phase; // style.css shows the title and result card from this
   if (PROMPTS[phase]) say(PROMPTS[phase]);
   updateHud();
 }

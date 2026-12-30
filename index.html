@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#12343b" />
     <title>Batu Seremban</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas id="game" aria-label="Batu Seremban game"></canvas>
     <header>
-      <div>
-        <h1>Buah 1</h1>
+      <div id="level">
+        <h2>Buah 1</h2>
         <div id="pips" role="img" aria-label="0 of 4 stones collected"><i></i><i></i><i></i><i></i></div>
       </div>
       <div id="settings">
@@ -29,20 +30,31 @@
         </button>
       </div>
     </header>
+    <!-- Shown before the stones are scattered. -->
+    <div id="title">
+      <h1>Batu Seremban</h1>
+      <p>Malaysian five stones</p>
+    </div>
     <!-- Shows new players how to swipe, until their first toss. -->
     <svg id="swipe" viewBox="0 0 80 200" aria-hidden="true" hidden>
       <path class="edge" d="M40 130V14M24 30L40 12L56 30" />
       <path class="arrow" d="M40 130V14M24 30L40 12L56 30" />
       <g class="finger">
-        <rect x="12" y="154" width="56" height="42" rx="15" />
-        <path d="M30 168V122a10 10 0 0 1 20 0V168" />
-        <path d="M36 122a4 4 0 0 1 8 0v3h-8z" />
+        <path d="M30 172V120a9.5 9.5 0 0 1 19 0V146a8 8 0 0 1 15 1a8 8 0 0 1 14 3a7.5 7.5 0 0 1 12 6V174a24 24 0 0 1-24 24H52a22 22 0 0 1-18-9L15 166a7.5 7.5 0 0 1 11-10L30 160" />
+        <path d="M49 146V160M64 147V161M78 150V162" />
       </g>
     </svg>
     <footer>
       <p id="message" aria-live="polite">Loading…</p>
+      <div id="stats">
+        <p id="stats-speed"></p>
+        <dl>
+          <div><dt>Cleared</dt><dd id="stats-clears"></dd></div>
+          <div><dt>Streak</dt><dd id="stats-streak"></dd></div>
+          <div><dt>Best</dt><dd id="stats-best"></dd></div>
+        </dl>
+      </div>
       <button id="again" hidden>Play again</button>
-      <p id="stats"></p>
     </footer>
     <script type="module" src="/src/main.js"></script>
   </body>

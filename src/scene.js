@@ -26,6 +26,7 @@ export function createScene(canvas) {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
+  scene.add(createMat(renderer));
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
   const target = new THREE.Vector3(0, 1.75, 0.6);
@@ -79,6 +80,60 @@ function plankTexture(renderer) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
+}
+
+// A woven tikar (mat) under the play area. Only for looks: stones may roll past its edge.
+const MAT = { width: 5, depth: 4.2, z: -0.65, cell: 16 };
+function createMat(renderer) {
+  const c = document.createElement('canvas');
+  c.width = 1280;
+  c.height = 1072;
+  const g = c.getContext('2d');
+  const { cell } = MAT;
+  const block = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  block(0, 0, c.width, c.height, '#8a4a72');
+  // Border: a dark band with a row of bamboo shoots (pucuk rebung) pointing inwards.
+  const band = cell * 5;
+  const shoots = (length) => {
+    block(0, 0, length, band, '#12343b');
+    block(0, band - 8, length, 8, '#f2b632');
+    for (let x = 0; x < length; x += cell * 4) {
+      for (const [inset, color] of [[0, '#f2b632'], [14, '#c43d5c']]) {
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(x + inset, 10 + inset / 2);
+        g.lineTo(x + cell * 4 - inset, 10 + inset / 2);
+        g.lineTo(x + cell * 2, band - 14 - inset);
+        g.fill();
+      }
+    }
+  };
+  for (const [x, y, turn, length] of [
+    [0, 0, 0, c.width], [c.width, c.height, 2, c.width], [c.width, 0, 1, c.height], [0, c.height, 3, c.height],
+  ]) {
+    g.save();
+    g.translate(x, y);
+    g.rotate((turn * Math.PI) / 2);
+    shoots(length);
+    g.restore();
+  }
+  // Strips going over and under each other.
+  for (let y = 0; y < c.height; y += cell) {
+    for (let x = 0; x < c.width; x += cell) {
+      const over = (x + y) / cell % 2 === 0;
+      block(x, y, cell, cell, over ? 'rgba(255,240,220,0.1)' : 'rgba(30,8,30,0.1)');
+      if (over) block(x, y + cell - 2, cell, 2, 'rgba(30,8,30,0.25)');
+      else block(x + cell - 2, y, 2, cell, 'rgba(30,8,30,0.25)');
+    }
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT.width, MAT.depth), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
+  mat.rotation.x = -Math.PI / 2;
+  mat.position.set(0, 0.006, MAT.z);
+  mat.receiveShadow = true;
+  return mat;
 }
 
 // Soft light on the floor around a stone that can be tapped.
