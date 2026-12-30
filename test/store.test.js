@@ -54,6 +54,18 @@ test('clears of different Buah are not added together', () => {
   assert.equal(store.reward(), 0);
 });
 
+test('low tosses earn a bonus again and again', () => {
+  const { goal, coins } = CHALLENGES.low;
+  localStorage[KEY] = JSON.stringify({ claimed });
+  const { store } = open();
+  store.add('low', goal - 1);
+  assert.equal(store.reward(), 0);
+  store.add('low');
+  assert.equal(store.reward(), coins);
+  store.add('low', goal);
+  assert.equal(store.reward(), coins * 2);
+});
+
 test('clearing a Buah for the first time earns its reward once', () => {
   assert.equal(open(readScores(), [2]).store.reward(), CHALLENGES.buah2.coins);
   localStorage[KEY] = JSON.stringify({ claimed: { buah2: 1 } });

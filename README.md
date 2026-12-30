@@ -23,6 +23,8 @@ You lose the round if you miss the catch, pick up too few stones, or touch one y
 | Buah 3 | One, then three |
 | Buah 4 | All four at once |
 
+Want more risk? A gentle swipe makes a low toss, with less time to pick up. Stones you catch with low tosses count toward a coin bonus.
+
 Clearing a level unlocks the next. There are three toss speeds, and challenges that earn coins for new stone sets and backgrounds. These only change how the game looks, never how it plays.
 
 ## How it works

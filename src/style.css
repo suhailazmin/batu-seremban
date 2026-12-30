@@ -173,6 +173,7 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
   #next button { min-height: 44px; padding: 0 4px; font-size: 14px; }
   /* Three buttons do not fit side by side here, so Play gets its own row and the speed line makes room. */
   footer:has(#share:not([hidden])):has(#reward:not([hidden])) { & #next { flex-wrap: wrap; } & #again { flex-basis: 100%; } & #share, & #reward { flex: 1; } & #stats-speed { display: none; } }
+  body:has(#share:not([hidden])):has(#reward:not([hidden])) #level { visibility: hidden; } /* a long message reaches it, and the card names the Buah */
   #share { min-width: 44px; }
   #share span { display: none; }
   #reward .coins { gap: 3px; }

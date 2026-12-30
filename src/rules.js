@@ -1,9 +1,12 @@
-import { BUAH, LATE_GRACE, SPEEDS } from './config.js';
+import { BUAH, LATE_GRACE, LOW_TOSS, SPEEDS } from './config.js';
 import { count } from './save.js';
 
 // The rules that need no screen, so `npm test` can check them.
 export const SPEED_NAMES = Object.keys(SPEEDS); // slowest first
 export const slowest = (a, b) => SPEED_NAMES[Math.min(SPEED_NAMES.indexOf(a), SPEED_NAMES.indexOf(b))];
+
+// Low tosses leave less time to pick up, so their stones count for a bonus.
+export const isLow = (height) => height <= LOW_TOSS;
 
 // toss: { t: seconds in the air so far, end: when it lands, catchWindow }
 export function inWindow({ t, end, catchWindow }) {

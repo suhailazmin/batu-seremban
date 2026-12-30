@@ -19,6 +19,7 @@ so don't start new levels or features unprompted.
 - Losing: missing the catch, catching with too few stones, or touching more stones than the toss needs.
 - Clearing a Buah unlocks the next. Any unlocked Buah can be chosen before the scatter; a miss retries the same one.
 - The order of picking up is in `BUAH` in `src/config.js`, and follows Malaysian competition rules (Buah 3 is one, then three).
+- A soft swipe makes a low toss (`LOW_TOSS`). Stones caught with one count for a repeating bonus challenge.
 - Stones are picked up by tapping them in turn or sliding a finger over them.
 - Tapping to catch too early is not a loss; it only freezes the hand briefly.
 - Scores and streaks are saved per speed, all Buah together. A round counts for the slowest speed used in it.

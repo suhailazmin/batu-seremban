@@ -18,6 +18,7 @@ const CHALLENGE_TEXT = {
   streak: (n) => `Clear ${n} rounds in a row at the same speed`,
   fast: () => 'Clear a round on Fast',
   bigStreak: (n) => `Clear ${n} rounds in a row on Normal or on Fast`,
+  low: (n) => `Pick up and catch ${n} stones with low tosses`,
   regular: (n) => `Clear ${n} more rounds of Buah 1`,
   regular2: (n) => `Clear ${n} more rounds of Buah 2`,
   regular3: (n) => `Clear ${n} more rounds of Buah 3`,
@@ -49,7 +50,7 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     state.using[shelf] = state.owned[shelf].includes(saved?.using?.[shelf]) ? saved.using[shelf] : free[0];
   }
   for (const id of Object.keys(CHALLENGES)) state.claimed[id] = count(saved?.claimed?.[id]);
-  for (const id of ['clears', 'clears2', 'clears3', 'clears4', 'clean', 'caught']) state.counts[id] = count(saved?.counts?.[id]);
+  for (const id of ['clears', 'clears2', 'clears3', 'clears4', 'clean', 'caught', 'low']) state.counts[id] = count(saved?.counts?.[id]);
   const keep = () => save(KEY, JSON.stringify(state));
 
   // ---------- Challenges ----------
@@ -66,6 +67,7 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     streak: () => best('slow', 'normal', 'fast'),
     fast: () => scores.fast.clears,
     bigStreak: () => best('normal', 'fast'),
+    low: () => sinceClaimed('low', 'low'),
     regular: () => sinceClaimed('regular', 'clears'),
     regular2: () => sinceClaimed('regular2', 'clears2'),
     regular3: () => sinceClaimed('regular3', 'clears3'),
@@ -209,7 +211,7 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     open,
     reward, // coins waiting to be collected
     get coins() { return state.coins; },
-    // Something happened in the game: 'clean' or 'caught'.
+    // Something happened in the game: 'clean', 'caught' or 'low'.
     add(id, amount = 1) { state.counts[id] += amount; keep(); },
     // Buah 1 uses the name from before there were levels, so old saves keep their progress.
     addClear(buah) { this.add(buah === 1 ? 'clears' : `clears${buah}`); },

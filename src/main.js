@@ -3,7 +3,7 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
-import { addRound, catchResult, inWindow, readScores, readUnlocked, slowest } from './rules.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
@@ -90,7 +90,7 @@ const PROMPTS = {
   scattering: 'Scattering…',
   choose: 'Tap a stone to be your tossing stone',
   aim: () => (game.buah === 1 ? 'Swipe up to toss. A\u00a0faster swipe goes higher' : `Swipe up to toss, then pick\u00a0up ${stonesText(need())}`),
-  air: () => (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`),
+  air: () => (game.toss.low ? 'Low toss! ' : '') + (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`),
 };
 
 function say(text, mood = '') {
@@ -187,7 +187,7 @@ function startToss(power, side) {
   const v = Math.sqrt(2 * g * height);
   const from = game.tossStone.mesh.position.clone();
   const toX = THREE.MathUtils.clamp(from.x + side, -C.TOSS_SIDE, C.TOSS_SIDE);
-  game.toss = { from, toX, g, v, catchWindow, t: 0, end: (2 * v) / g };
+  game.toss = { from, toX, g, v, catchWindow, t: 0, end: (2 * v) / g, low: isLow(height) };
   game.homeX = toX;
   game.tossStone.where = 'air';
   game.got = 0;
@@ -233,20 +233,29 @@ function tryCatch() {
     say('Too early! Wait for the green ring');
     return;
   }
+  const { low } = game.toss;
   game.tossStone.where = 'hand';
   game.toss = null;
   game.pulse = 1;
   clack(0.35);
   buzz(C.BUZZ.catch);
   const wanted = need();
-  if (game.got === wanted) store.add('caught', wanted);
+  let bonus = '';
+  if (game.got === wanted) {
+    store.add('caught', wanted);
+    if (low) {
+      store.add('low', wanted);
+      bonus = `Low toss bonus: +${wanted}`;
+    }
+  }
   const result = catchResult({ got: game.got, wanted, collected: game.collected });
   if (result === 'none') finish(false, 'You caught it, but picked up no stone');
   else if (result === 'few') finish(false, `You caught it, but picked up only ${game.got} of ${wanted}`);
-  else if (result === 'won') finish(true, `Buah ${game.buah} cleared!`);
+  else if (result === 'won') finish(true, `Buah ${game.buah} cleared!${bonus && ` ${bonus}.`}`);
   else {
     game.turn++;
     setPhase('aim');
+    if (bonus) say(`${bonus}\n${PROMPTS.aim()}`);
   }
 }
 function loseTurn(reason) {

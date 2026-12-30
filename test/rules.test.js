@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUAH, LATE_GRACE } from '../src/config.js';
-import { addRound, catchResult, inWindow, readScores, readUnlocked, slowest } from '../src/rules.js';
+import { BUAH, LATE_GRACE, LOW_TOSS, TOSS_MAX, TOSS_MIN } from '../src/config.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest } from '../src/rules.js';
 
 test('every Buah picks up all 4 floor stones', () => {
   for (const tosses of BUAH) assert.equal(tosses.reduce((a, b) => a + b), 4);
@@ -26,6 +26,12 @@ test('a catch counts only near the landing', () => {
   assert.equal(at(0.29), true);
   assert.equal(at(-LATE_GRACE + 0.01), true, 'a little late is fine');
   assert.equal(at(-LATE_GRACE - 0.01), false, 'too late');
+});
+
+test('only soft tosses are low', () => {
+  assert.equal(isLow(TOSS_MIN), true);
+  assert.equal(isLow(LOW_TOSS + 0.01), false);
+  assert.equal(isLow(TOSS_MAX), false);
 });
 
 test('a round counts for the slowest speed used', () => {

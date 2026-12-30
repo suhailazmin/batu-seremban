@@ -11,6 +11,7 @@ export const SPEEDS = {
 
 export const TOSS_MIN = 2.2; // height of the softest toss
 export const TOSS_MAX = 4.8; // height of the hardest toss
+export const LOW_TOSS = 3; // a toss this high or lower counts for the low toss bonus
 export const TOSS_SIDE = 0.8; // how far left or right a toss can land
 export const LATE_GRACE = 0.08; // seconds after landing when a catch still counts
 export const EARLY_LOCK = 0.25; // seconds the hand is frozen after tapping too early
@@ -84,6 +85,7 @@ export const CHALLENGES = {
   streak: { goal: 3, coins: 100 },
   fast: { goal: 1, coins: 150 },
   bigStreak: { goal: 5, coins: 200 },
+  low: { goal: 12, coins: 40, repeat: true },
   // One for each Buah. Harder ones pay more.
   regular: { goal: 3, coins: 40, repeat: true },
   regular2: { goal: 3, coins: 60, repeat: true },
