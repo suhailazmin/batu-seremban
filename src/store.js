@@ -10,6 +10,9 @@ const SHELVES = { stones: STONE_SETS, backgrounds: BACKGROUNDS };
 const CHALLENGE_TEXT = {
   first: () => 'Clear Buah 1',
   clean: () => 'Clear a round without tapping too early',
+  buah2: () => 'Clear Buah 2',
+  buah3: () => 'Clear Buah 3',
+  buah4: () => 'Clear Buah 4',
   caught: (n) => `Pick up and catch ${n} stones`,
   normal: () => 'Clear a round on Normal',
   streak: (n) => `Clear ${n} rounds in a row at the same speed`,
@@ -31,9 +34,9 @@ function coins(amount) {
   return node;
 }
 
-// scores: the live scores from main.js. photograph(shelf, id, canvas): draw a small picture of an item.
+// scores: the live scores from main.js. hasCleared(n): has Buah n ever been cleared? photograph(shelf, id, canvas): draw a small picture of an item.
 // onUse(shelf, id): put a look on. onChange(): the coin count changed.
-export function createStore({ scores, photograph, onUse, onChange }) {
+export function createStore({ scores, hasCleared, photograph, onUse, onChange }) {
   const saved = loadJson(KEY);
   const state = { coins: count(saved?.coins), owned: {}, using: {}, claimed: {}, counts: {} };
   for (const [shelf, items] of Object.entries(SHELVES)) {
@@ -51,6 +54,9 @@ export function createStore({ scores, photograph, onUse, onChange }) {
   const PROGRESS = {
     first: () => Object.values(scores).reduce((sum, s) => sum + s.clears, 0),
     clean: () => state.counts.clean,
+    buah2: () => Number(hasCleared(2)),
+    buah3: () => Number(hasCleared(3)),
+    buah4: () => Number(hasCleared(4)),
     caught: () => state.counts.caught,
     normal: () => scores.normal.clears,
     streak: () => best('slow', 'normal', 'fast'),

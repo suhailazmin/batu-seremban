@@ -48,6 +48,7 @@ function loadScores() {
 
 const store = createStore({
   scores,
+  hasCleared: (n) => unlocked > n,
   photograph(shelf, id, picture) {
     if (shelf === 'stones') photoOfStones(id, picture, stones.map((s) => s.mesh.geometry));
     else photoOfBackground(id, picture);
@@ -62,17 +63,17 @@ const store = createStore({
   onChange: () => updateHud(),
 });
 
-// Clearing a Buah unlocks the next. Wins saved before there were levels were all on Buah 1.
+// Clearing a Buah unlocks the next; one past the last means all are cleared. Wins saved before there were levels were all on Buah 1.
 const UNLOCKED_KEY = 'batu-seremban-unlocked';
 const wonBefore = SPEED_NAMES.some((name) => scores[name].clears);
-let unlocked = Math.min(Math.max(count(Number(load(UNLOCKED_KEY))), wonBefore ? 2 : 1), C.BUAH.length);
+let unlocked = Math.min(Math.max(count(Number(load(UNLOCKED_KEY))), wonBefore ? 2 : 1), C.BUAH.length + 1);
 
 const HOME = V(0, 0.65, 2.6);
 // phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
 const game = {
   phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
   tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
-  buah: Math.min(count(Number(load('buah'))) || 1, unlocked),
+  buah: Math.min(count(Number(load('buah'))) || 1, unlocked, C.BUAH.length),
   turn: 0, // good catches so far this round
   got: 0, // stones picked up during this toss
   queue: [], // stones the hand still has to fetch during this toss
@@ -171,9 +172,9 @@ function finish(won, text) {
   }
   save(SCORES_KEY, JSON.stringify(scores));
   if (won) store.add('clears');
-  if (won && game.buah === unlocked && unlocked < C.BUAH.length) {
-    game.next = ++unlocked;
-    save(UNLOCKED_KEY, unlocked);
+  if (won && game.buah === unlocked) {
+    save(UNLOCKED_KEY, ++unlocked);
+    if (unlocked <= C.BUAH.length) game.next = unlocked;
   }
   if (won && !game.early) store.add('clean');
   game.scoreSpeed = game.roundSpeed;
@@ -350,7 +351,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (game.phase === 'choose' && !game.grab) reachFor(e);
   else if (game.phase === 'air') {
     if (room() > 0 && reachFor(e)) press.grabbed = true;
-    else if (!game.grab && (game.got === need() || inWindow())) tryCatch();
+    else if (!game.grab) {
+      if (game.got === need() || inWindow()) tryCatch();
+    } else if (!room() && inWindow()) game.toss.tapped = true; // hand still busy: catch once it has the last stone
   }
 });
 
@@ -497,6 +500,7 @@ function updateReplay(dt) {
 }
 
 function updateToss(dt) {
+  if (game.toss?.tapped && game.got === need()) tryCatch();
   const t = game.toss;
   ring.visible = !!t;
   if (!t) return;
@@ -512,7 +516,7 @@ function updateToss(dt) {
   const left = Math.max(t.end - t.t, 0);
   ring.position.set(t.toX, t.from.y, t.from.z);
   // A tap would catch right now: ding once and pop the ring.
-  const ready = game.got === need() && !game.grab && inWindow();
+  const ready = game.got === need() && inWindow();
   if (ready && t.readyAt === undefined) {
     t.readyAt = t.t;
     ding();

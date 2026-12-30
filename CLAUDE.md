@@ -53,7 +53,7 @@ path for a missed stone. The toss itself is a plain formula in `updateToss()`, n
 - Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)
   and simulation limits stay next to the code that uses them.
 - Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js` and a price under the same id.
-- Sounds and textures are generated in code. There are no asset files; keep it that way.
+- Sounds and textures are generated in code. The only asset file is `public/preview.jpg`, the picture chat apps show for a shared link; keep it that way.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Input uses pointer events, so touch and mouse share one path. Don't add separate handlers.
 

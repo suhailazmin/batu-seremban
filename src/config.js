@@ -73,6 +73,9 @@ export const PRICES = {
 export const CHALLENGES = {
   first: { goal: 1, coins: 60 },
   clean: { goal: 1, coins: 60 },
+  buah2: { goal: 1, coins: 80 },
+  buah3: { goal: 1, coins: 100 },
+  buah4: { goal: 1, coins: 150 },
   caught: { goal: 40, coins: 80 },
   normal: { goal: 1, coins: 100 },
   streak: { goal: 3, coins: 100 },
