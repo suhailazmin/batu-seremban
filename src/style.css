@@ -48,6 +48,7 @@ header button svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-
 #pips i { width: 21px; height: 19px; border-radius: 50%; background: #2f1009; box-shadow: inset 0 3px 3px #000a, 0 1px 0 #b8714699; }
 #pips i.on { border-radius: var(--pebble); background: radial-gradient(circle at 35% 25%, #fff7, #fff0 40%), var(--stone); box-shadow: 0 0 0 1.5px #fff6e4d9, 0 2px 2px 1px #0008; animation: pop 0.35s ease-out; }
 #pips .end:not(:last-child) { margin-right: 6px; }
+#points { min-width: 34px; padding: 0 9px; border-radius: 99px; background: var(--gold-stone); color: var(--plum); font-size: 17px; line-height: 25px; text-align: center; }
 #store-open { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 15px 2px 13px; font-size: 17px; }
 #store-open svg { width: 23px; height: 23px; }
 #store-open:disabled { cursor: default; }
@@ -86,6 +87,11 @@ body:is(:not([data-phase]), [data-phase="scatter"]) #title { opacity: 1; visibil
 #buah svg { display: none; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; fill: none; color: #c79a7c; stroke: currentColor; stroke-width: 2.5; }
 #buah :disabled + span { font-size: 0; cursor: default; }
 #buah :disabled + span svg { display: block; }
+/* The finale gets a long hollow of its own, under the four holes. */
+#buah .timbang { grid-column: 1 / -1; }
+#buah .timbang span { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; height: 44px; border-radius: 99px; font-size: 17px; }
+#buah .timbang :disabled + span { color: #c79a7c; }
+#buah .timbang svg { position: static; margin: 0; }
 
 /* The countdown: a gold stone with a number, above the mat so no stone is hidden. */
 #count { position: fixed; left: 50%; top: 24%; width: 0; display: grid; justify-content: center; pointer-events: none; }
@@ -112,7 +118,7 @@ body:is([data-phase="scattering"], [data-phase="choose"], [data-phase="aim"], [d
 [data-phase="lost"] #message { background: var(--shoots), var(--rose); }
 :is([data-phase="won"], [data-phase="lost"]) #stats { width: 100%; padding: 0 18px; }
 :is([data-phase="won"], [data-phase="lost"]) #stats-speed { display: block; color: var(--plum-soft); font-weight: 600; }
-:is([data-phase="won"], [data-phase="lost"]) #stats dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 4px; }
+:is([data-phase="won"], [data-phase="lost"]) #stats dl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin-top: 4px; }
 :is([data-phase="won"], [data-phase="lost"]) #stats dl div { flex-direction: column-reverse; gap: 0; }
 :is([data-phase="won"], [data-phase="lost"]) #stats dl div + div { border-left: 2px solid var(--tan); }
 :is([data-phase="won"], [data-phase="lost"]) #stats dt { color: var(--plum-soft); }

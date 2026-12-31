@@ -3,7 +3,7 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
-import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest, SPEED_NAMES } from './rules.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readTimbang, readUnlocked, slowest, SPEED_NAMES, timbangCatch } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
@@ -36,12 +36,23 @@ const ringFill = new THREE.Mesh(
 );
 ringFill.renderOrder = 4;
 ring.add(ringFill);
+// Timbang only: stays still, to show the size the ring has at the perfect moment.
+const ringGoal = new THREE.Mesh(
+  new THREE.TorusGeometry(0.75, 0.025, 10, 48),
+  new THREE.MeshBasicMaterial({ color: 0xffd25e, transparent: true, depthTest: false }),
+);
+ringGoal.rotation.x = Math.PI / 2;
+ringGoal.renderOrder = 6;
+scene.add(ringGoal);
 
 const SCORES_KEY = 'batu-seremban-scores';
 const scores = readScores(loadJson(SCORES_KEY));
+const TIMBANG_KEY = 'batu-seremban-timbang';
+const timbangBest = readTimbang(loadJson(TIMBANG_KEY));
 
 const store = createStore({
   scores,
+  timbang: timbangBest,
   hasCleared: (n) => unlocked > n,
   photograph(shelf, id, picture) {
     if (shelf === 'stones') photoOfStones(id, picture, stones.map((s) => s.mesh.geometry));
@@ -67,11 +78,13 @@ const game = {
   phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
   tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
   resume: 0, // seconds left to count down before a toss carries on
-  buah: Math.min(count(Number(load('buah'))) || 1, unlocked, C.BUAH.length),
+  buah: Math.min(count(Number(load('buah'))) || 1, unlocked),
   turn: 0, // good catches so far this round
   got: 0, // stones picked up during this toss
   queue: [], // stones the hand still has to fetch during this toss
   next: 0, // the Buah that was just unlocked
+  back: false, // Timbang: the back of the hand is up
+  points: 0, // Timbang: caught so far this round
   early: false, // tapped too early at least once this round
   time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
 };
@@ -79,36 +92,53 @@ if (C.SPEEDS[load('speed')]) game.speed = load('speed');
 game.roundSpeed = null; // slowest speed used this round; the round's score counts for this one
 game.scoreSpeed = game.speed; // whose score is on screen
 
-const need = () => C.BUAH[game.buah - 1][game.turn]; // stones to pick up on this toss
+const isTimbang = () => game.buah === C.TIMBANG;
+const levelName = (n) => (n === C.TIMBANG ? 'Timbang' : `Buah ${n}`);
+const need = () => C.BUAH[game.buah - 1]?.[game.turn] ?? 0; // stones to pick up on this toss. Timbang needs none
+const isOver = () => ['won', 'lost'].includes(game.phase);
 // Stones the player may still touch on this toss.
 const room = () => need() - game.got - game.queue.length - (game.grab && !game.grab.taken ? 1 : 0);
 const speedText = (speed) => speed[0].toUpperCase() + speed.slice(1);
 const stonesText = (n) => (n === 1 ? '1 stone' : `${n} stones`);
 
-const RULES = ['', 'Pick up two at a time.', 'Pick up one, then three.', 'Pick up all four at once.'];
+const RULES = ['', 'Pick up two at a time.', 'Pick up one, then three.', 'Pick up all four at once.', 'Back of the hand first, then palm.'];
 const PROMPTS = {
-  scatter: () => (game.buah === 1 ? 'Swipe up to scatter the stones' : `${RULES[game.buah - 1]}\nSwipe up to scatter`),
+  scatter: () => (game.buah === 1 ? 'Swipe up to scatter the stones' : `${RULES[game.buah - 1]}\nSwipe up to ${isTimbang() ? 'toss' : 'scatter'}`),
   scattering: 'Scattering…',
   choose: 'Tap a stone to be your tossing stone',
-  aim: () => (game.buah === 1 ? 'Swipe up to toss. A\u00a0faster swipe goes higher' : `Swipe up to toss, then pick\u00a0up ${stonesText(need())}`),
-  air: () => (game.toss.low ? 'Low toss! ' : '') + (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`),
+  aim: () => (isTimbang() ? timbangPrompt() : game.buah === 1 ? 'Swipe up to toss. A\u00a0faster swipe goes higher' : `Swipe up to toss, then pick\u00a0up ${stonesText(need())}`),
+  air: () => (isTimbang() ? 'Tap when the ring shrinks onto the gold one' : (game.toss.low ? 'Low toss! ' : '') + (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`)),
 };
 
 function say(text, mood = '') {
   $('message').textContent = text;
   $('message').className = mood;
 }
+function showStats(rows) {
+  $('stats-list').replaceChildren(...Object.entries(rows).map(([name, value]) => {
+    const row = document.createElement('div');
+    row.append(document.createElement('dt'), document.createElement('dd'));
+    row.firstChild.textContent = name;
+    row.lastChild.textContent = value;
+    return row;
+  }));
+}
+const canShare = () => (isTimbang() ? isOver() && game.points > 0 : game.phase === 'won');
 function updateHud() {
   // Each collected stone fills one pebble with its own colour.
-  $('level-name').textContent = `Buah ${game.buah}`;
+  $('level-name').textContent = levelName(game.buah);
+  $('pips').toggleAttribute('hidden', isTimbang());
+  $('points').hidden = !isTimbang();
+  $('points').textContent = game.points;
+  $('points').setAttribute('aria-label', `${game.points} points`);
   for (const input of document.querySelectorAll('[name=buah]')) {
     const n = Number(input.value);
     input.disabled = n > unlocked;
     input.checked = n === game.buah;
-    input.setAttribute('aria-label', `Buah ${n}${n > unlocked ? ', locked' : ''}`);
+    input.setAttribute('aria-label', `${levelName(n)}${n > unlocked ? ', locked' : ''}`);
   }
   // Pebbles stand in the groups they are picked up in.
-  const groups = C.BUAH[game.buah - 1];
+  const groups = C.BUAH[game.buah - 1] ?? [];
   const ends = groups.map((_, i) => groups.slice(0, i + 1).reduce((a, b) => a + b));
   [...$('pips').children].forEach((p, i) => {
     p.classList.toggle('end', game.buah > 1 && ends.includes(i + 1));
@@ -119,14 +149,14 @@ function updateHud() {
   $('pips').setAttribute('aria-label', `${game.collected} of 4 stones collected`);
   const { tries, clears, streak, best } = scores[game.scoreSpeed];
   $('stats-speed').textContent = `${speedText(game.scoreSpeed)} speed`;
-  $('stats-clears').textContent = `${clears} of ${tries}`;
-  $('stats-streak').textContent = streak;
-  $('stats-best').textContent = best;
-  $('stats').hidden = !tries;
-  const over = ['won', 'lost'].includes(game.phase);
+  const over = isOver();
+  const timbang = timbangBest[game.scoreSpeed];
+  if (isTimbang()) showStats(over ? { Score: game.points, Best: timbang } : { Best: timbang });
+  else showStats({ Cleared: `${clears} of ${tries}`, Streak: streak, Best: best });
+  $('stats').hidden = !(isTimbang() ? timbang : tries);
   $('again').hidden = !over;
-  $('again').textContent = game.next ? `Play Buah ${game.next}` : 'Play again';
-  $('share').hidden = game.phase !== 'won';
+  $('again').textContent = game.next ? `Play ${levelName(game.next)}` : 'Play again';
+  $('share').hidden = !canShare();
   $('coins').textContent = store.coins;
   const reward = store.reward();
   $('speed-now').dataset.speed = game.speed;
@@ -155,7 +185,7 @@ function setPhase(phase) {
 function newRound() {
   stones.forEach((s, i) => Object.assign(s, { where: 'hand', slot: i }));
   Object.assign(game, { homeX: 0, collected: 0, tossStone: null, toss: null, grab: null, replay: null, lock: 0 });
-  Object.assign(game, { turn: 0, got: 0, queue: [], next: 0 });
+  Object.assign(game, { turn: 0, got: 0, queue: [], next: 0, back: false, points: 0 });
   Object.assign(game, { roundSpeed: null, scoreSpeed: game.speed, early: false });
   setPhase('scatter');
 }
@@ -166,7 +196,7 @@ function finish(won, text) {
   if (won) store.addClear(game.buah);
   if (won && game.buah === unlocked) {
     save(UNLOCKED_KEY, ++unlocked);
-    if (unlocked <= C.BUAH.length) game.next = unlocked;
+    game.next = unlocked;
   }
   if (won && !game.early) store.add('clean');
   game.scoreSpeed = game.roundSpeed;
@@ -185,15 +215,36 @@ function startScatter(power) {
   setPhase('scattering');
 }
 
+// Where each stone of a toss starts and lands. fan: how far it strays from that path on the way.
+function flyAlone(toX) {
+  const from = game.tossStone.mesh.position.clone();
+  return { stone: game.tossStone, from, to: from.clone().setX(toX), fan: V(0, 0, 0) };
+}
+// Timbang tosses every stone in the hand, and the hand turns over. Shuffled, so it is not always the same ones that fall.
+function flyTogether() {
+  game.back = !game.back;
+  const held = stones.filter((s) => s.where === 'hand').map((stone) => ({ stone, order: Math.random() })).sort((a, b) => a.order - b.order);
+  return held.map(({ stone }, i) => {
+    const rest = hand.rest(i, game.back);
+    return {
+      stone,
+      from: stone.mesh.position.clone(),
+      to: rest.clone().add(HOME).setX(game.homeX + rest.x),
+      fan: V(rest.x, (Math.random() - 0.5) * 0.4, rest.z).multiplyScalar(C.TIMBANG_FAN),
+    };
+  });
+}
 function startToss(power, side) {
   const { gravity: g, catchWindow } = C.SPEEDS[game.speed];
   const height = THREE.MathUtils.lerp(C.TOSS_MIN, C.TOSS_MAX, power);
   const v = Math.sqrt(2 * g * height);
-  const from = game.tossStone.mesh.position.clone();
-  const toX = THREE.MathUtils.clamp(from.x + side, -C.TOSS_SIDE, C.TOSS_SIDE);
-  game.toss = { from, toX, g, v, catchWindow, t: 0, end: (2 * v) / g, low: isLow(height) };
+  const x = isTimbang() ? game.homeX : game.tossStone.mesh.position.x;
+  const toX = THREE.MathUtils.clamp(x + side, -C.TOSS_SIDE, C.TOSS_SIDE);
   game.homeX = toX;
-  game.tossStone.where = 'air';
+  const flying = isTimbang() ? flyTogether() : [flyAlone(toX)];
+  flying.forEach(({ stone }) => (stone.where = 'air'));
+  const { to } = flying[0];
+  game.toss = { flying, at: V(toX, to.y, to.z), g, v, catchWindow, t: 0, end: (2 * v) / g, low: !isTimbang() && isLow(height) };
   game.got = 0;
   game.queue = [];
   game.roundSpeed = slowest(game.speed, game.roundSpeed ?? game.speed);
@@ -237,6 +288,7 @@ function tryCatch() {
     say('Too early! Wait for the green ring');
     return;
   }
+  if (isTimbang()) return catchTimbang();
   const { low } = game.toss;
   game.tossStone.where = 'hand';
   game.toss = null;
@@ -262,27 +314,74 @@ function tryCatch() {
     if (bonus) say(`${bonus}\n${PROMPTS.aim()}`);
   }
 }
+
+// ---------- Timbang: the finale ----------
+// All five go up and land on the back of the hand, then those go up again and must all land in the palm.
+function timbangPrompt() {
+  const held = stones.filter((s) => s.where === 'hand').length;
+  if (!game.back) return 'Swipe up to toss all five';
+  return `${held} on the back of your hand!\nSwipe up, then catch ${held === 1 ? 'it' : `all ${held}`} in\u00a0your\u00a0palm`;
+}
+function catchTimbang() {
+  const { flying } = game.toss;
+  const caught = timbangCatch(game.toss, flying.length);
+  flying.slice(0, caught).forEach(({ stone }, slot) => {
+    Object.assign(stone, { where: 'hand', slot });
+    clack(0.25);
+  });
+  game.pulse = 1;
+  buzz(C.BUZZ.catch);
+  const missed = flying.slice(caught);
+  if (missed.length) dropToss(missed);
+  game.toss = null;
+  if (game.back) return setPhase('aim');
+  if (missed.length) return finishTimbang(`You dropped ${stonesText(missed.length)}`);
+  game.points += caught;
+  // Pick the others up from the floor, ready to toss all five again.
+  game.replay = null;
+  stones.filter((s) => s.where !== 'hand').forEach((stone, i) => Object.assign(stone, { where: 'hand', slot: caught + i }));
+  setPhase('aim');
+  say(`+${caught}! ${PROMPTS.aim()}`, '');
+}
+// A Timbang round only ever ends with a miss, so a new best is what counts as a win.
+function finishTimbang(reason) {
+  const best = game.points > timbangBest[game.roundSpeed];
+  if (best) {
+    timbangBest[game.roundSpeed] = game.points;
+    save(TIMBANG_KEY, JSON.stringify(timbangBest));
+  }
+  game.scoreSpeed = game.roundSpeed;
+  setPhase(best ? 'won' : 'lost');
+  say(best ? `${reason}, but ${game.points} is a new best score!` : reason, best ? 'good' : 'bad');
+  (best ? cheer : sad)();
+  if (!best) buzz(C.BUZZ.lose);
+}
+
 function loseTurn(reason) {
   if (!game.grab?.taken) game.grab = null; // too late to pick this one up
   game.queue = [];
-  dropToss();
-  finish(false, reason);
+  dropToss(game.toss.flying);
+  game.toss = null;
+  if (isTimbang()) finishTimbang(reason);
+  else finish(false, reason);
 }
-// The tossed stone was missed: let it fall and bounce on the floor.
-function dropToss() {
-  const { v, g, t, toX, from, end } = game.toss;
-  const list = [game.tossStone, ...stones.filter((s) => s.where === 'floor')];
+// Tossed stones were missed: let them fall and bounce on the floor.
+function dropToss(missed) {
+  const { v, g, t, end } = game.toss;
+  const speeds = missed.map(({ from, to, fan }) => ({
+    x: (to.x - from.x) / end + Math.sign(fan.x) * C.TIMBANG_SPILL, y: v - g * t, z: -C.MISS.forward,
+  }));
+  const list = [...missed.map(({ stone }) => stone), ...stones.filter((s) => ['floor', 'replay'].includes(s.where))];
   const zero = { x: 0, y: 0, z: 0 };
   const sim = physics.drop(list.map((s, i) => ({
     hull: s.hull,
     pos: s.mesh.position,
     quat: s.mesh.quaternion,
-    vel: i ? zero : { x: (toX - from.x) / end, y: v - g * t, z: -C.MISS.forward },
-    spin: i ? zero : C.MISS.spin,
+    vel: speeds[i] ?? zero,
+    spin: speeds[i] ? C.MISS.spin : zero,
   })));
   list.forEach((s) => (s.where = 'replay'));
   game.replay = { ...sim, stones: list, t: 0, done() {} };
-  game.toss = null;
 }
 
 // ---------- Touch and mouse ----------
@@ -396,7 +495,7 @@ canvas.addEventListener('pointerup', (e) => {
   const seconds = Math.max((e.timeStamp - start.time) / 1000, C.SWIPE_MIN_TIME);
   const speed = (start.y - e.clientY) / innerHeight / seconds; // screen heights per second
   const power = THREE.MathUtils.clamp((speed - C.SWIPE_SLOW) / (C.SWIPE_FAST - C.SWIPE_SLOW), 0, 1);
-  if (phase === 'scatter') startScatter(power);
+  if (phase === 'scatter' && !isTimbang()) startScatter(power);
   else startToss(power, ((e.clientX - x) / innerHeight) * C.SWIPE_STEER);
 });
 // Without this, a low tap that ends the round also presses the button that appears under the finger.
@@ -445,7 +544,7 @@ for (const input of document.querySelectorAll('[name=buah]')) {
 // Opens the phone's own share menu. Browsers without one copy the text instead.
 $('share').addEventListener('click', async () => {
   const { streak } = scores[game.roundSpeed];
-  const text = `I cleared Buah ${game.buah} on ${speedText(game.roundSpeed)} in Batu Seremban${streak > 1 ? `, ${streak} wins in a row` : ''}! Can you?`;
+  const text = isTimbang() ? `I scored ${game.points} in Timbang on ${speedText(game.roundSpeed)} in Batu Seremban! Can you beat it?` : `I cleared Buah ${game.buah} on ${speedText(game.roundSpeed)} in Batu Seremban${streak > 1 ? `, ${streak} wins in a row` : ''}! Can you?`;
   const url = document.querySelector('[property="og:url"]').content;
   if (navigator.share) {
     try {
@@ -456,7 +555,7 @@ $('share').addEventListener('click', async () => {
   }
   let copied = true;
   try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { copied = false; }
-  if (game.phase !== 'won') return; // already playing again
+  if (!isOver()) return; // already playing again
   say(copied ? 'Copied! Now paste it to a friend' : 'Sharing does not work in this browser', copied ? 'good' : 'bad');
 });
 $('store-open').addEventListener('click', () => store.open(store.reward() ? 'challenges' : 'stones'));
@@ -494,7 +593,7 @@ const goal = V(0, 0, 0);
 function updateHand(dt) {
   const pos = hand.root.position;
   let curl = game.phase === 'air' ? 0.35 : 0.45;
-  let roll = 0;
+  let roll = game.back ? Math.PI : 0;
   goal.copy(HOME).setX(game.homeX);
 
   if (game.grab) {
@@ -525,6 +624,7 @@ function updateHand(dt) {
     pos.lerp(goal, 1 - Math.exp(-C.HAND_SPEED * dt));
   }
   if (game.pulse > 0) { game.pulse = Math.max(0, game.pulse - dt * C.CATCH_DIP_SPEED); curl = 0.8; }
+  if (game.back) curl = 0.1; // flat, so the stones have somewhere to land
   if (game.lock > 0) curl = 1;
   const follow = 1 - Math.exp(-28 * dt);
   pose.roll += (roll - pose.roll) * follow;
@@ -558,18 +658,20 @@ function updateToss(dt) {
   if (game.toss?.tapped && game.got === need()) tryCatch();
   const t = game.toss;
   ring.visible = !!t;
+  ringGoal.visible = !!t && isTimbang();
   if (!t) return;
   t.t += dt;
-  const s = game.tossStone.mesh;
-  s.position.set(
-    THREE.MathUtils.lerp(t.from.x, t.toX, Math.min(t.t / t.end, 1)),
-    t.from.y + t.v * t.t - (t.g * t.t * t.t) / 2,
-    t.from.z,
-  );
-  s.rotation.x -= dt * 5;
-  s.rotation.z += dt * 2;
+  const part = Math.min(t.t / t.end, 1);
+  const height = t.v * t.t - (t.g * t.t * t.t) / 2;
+  for (const { stone: { mesh }, from, to, fan } of t.flying) {
+    mesh.position.lerpVectors(from, to, part).addScaledVector(fan, Math.sin(part * Math.PI));
+    mesh.position.y += height;
+    mesh.rotation.x -= dt * 5;
+    mesh.rotation.z += dt * 2;
+  }
   const left = Math.max(t.end - t.t, 0);
-  ring.position.set(t.toX, t.from.y, t.from.z);
+  ring.position.copy(t.at);
+  ringGoal.position.copy(t.at);
   // A tap would catch right now: ding once and pop the ring.
   const ready = game.got === need() && inWindow(t);
   if (ready && t.readyAt === undefined) {
@@ -578,7 +680,8 @@ function updateToss(dt) {
   }
   const pop = ready ? Math.max(0, 1 - (t.t - t.readyAt) / 0.18) : 0;
   ringFill.visible = ready;
-  ring.scale.setScalar(1 + left * 0.5 + pop * 0.35);
+  // In Timbang the size shows the exact timing, so it does not pop.
+  ring.scale.setScalar(isTimbang() ? 1 + left * C.TIMBANG_RING : 1 + left * 0.5 + pop * 0.35);
   ring.material.color.set(inWindow(t) ? 0x2fe06a : 0xffffff);
   ring.material.opacity = inWindow(t) ? 1 : 0.55;
   if (t.t > t.end + C.LATE_GRACE) {
@@ -610,7 +713,7 @@ function update(dt) {
   updateHand(dt);
   updateGlow(dt);
   for (const s of stones) {
-    if (s.where === 'hand') s.mesh.position.lerp(hand.slot(s.slot, spot), 1 - Math.exp(-40 * dt));
+    if (s.where === 'hand') s.mesh.position.lerp(hand.slot(s.slot, spot, game.back), 1 - Math.exp(-40 * dt));
   }
 }
 

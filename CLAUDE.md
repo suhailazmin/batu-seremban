@@ -3,7 +3,7 @@
 A 3D browser game of Batu Seremban (Malaysian five stones), built with Three.js, Rapier physics and Vite.
 It is a portfolio piece and a game to share with friends. **Phones come first**; desktop should also work.
 
-Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once), plus a store for stone sets and backgrounds. What comes next is not decided,
+Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once) and **Timbang**, the finale, plus a store for stone sets and backgrounds. What comes next is not decided,
 so don't start new levels or features unprompted.
 
 ## Commands
@@ -18,6 +18,10 @@ so don't start new levels or features unprompted.
 - Choose one of the 5 scattered stones as the tossing stone. Each toss: grab as many floor stones as the Buah needs, then catch.
 - Losing: missing the catch, catching with too few stones, or touching more stones than the toss needs.
 - Clearing a Buah unlocks the next. Any unlocked Buah can be chosen before the scatter; a miss retries the same one.
+- Clearing Buah 4 unlocks Timbang. All 5 stones are tossed and caught on the back of the hand, then those are tossed again and must all be caught in the palm.
+  Each stone is a point, and the round goes on until a miss. The nearer the tap is to the landing, the more stones are caught (`TIMBANG_CATCH`).
+  Dropping any on the second catch ends the round, as in competition rules; points from earlier turns stay.
+- Timbang keeps its own best score per speed. It does not touch the Buah scores, streaks or challenges, and has one coin challenge of its own.
 - The order of picking up is in `BUAH` in `src/config.js`, and follows Malaysian competition rules (Buah 3 is one, then three).
 - A soft swipe makes a low toss (`LOW_TOSS`). Stones caught with one count for a repeating bonus challenge.
 - Stones are picked up by tapping them in turn or sliding a finger over them.
@@ -43,6 +47,9 @@ so don't start new levels or features unprompted.
 **Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`
 after each good catch, ending in `won` or `lost`. "Play again" returns to `scatter`. Input handlers check
 the phase, so a new phase needs its input and its `PROMPTS` text handled too.
+
+Timbang is `game.buah === TIMBANG`. It skips the scatter and goes `scatter → air → aim → air → aim`, with `game.back` true while the back of the hand
+is up. It always ends with a miss, so `won` means a new best score. `toss.flying` lists every stone in the air, just one for a Buah.
 
 **Stone state** (`stone.where`): `hand`, `floor`, `air` or `replay`. It decides what moves the stone each frame.
 

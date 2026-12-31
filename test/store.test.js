@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { BUAH, CHALLENGES, PRICES } from '../src/config.js';
 import { BACKGROUNDS, STONE_SETS } from '../src/looks.js';
-import { readScores } from '../src/rules.js';
+import { readScores, readTimbang } from '../src/rules.js';
 import { load, loadJson, save } from '../src/save.js';
 import { createStore } from '../src/store.js';
 
@@ -12,9 +12,9 @@ globalThis.document = { getElementById: () => node, querySelectorAll: () => [] }
 beforeEach(() => { globalThis.localStorage = {}; });
 
 // cleared: the Buah numbers that were ever cleared.
-const open = (scores = readScores(), cleared = []) => {
+const open = (scores = readScores(), cleared = [], timbang = readTimbang()) => {
   const using = {};
-  const store = createStore({ scores, hasCleared: (n) => cleared.includes(n), onUse: (shelf, id) => { using[shelf] = id; } });
+  const store = createStore({ scores, timbang, hasCleared: (n) => cleared.includes(n), onUse: (shelf, id) => { using[shelf] = id; } });
   return { store, using };
 };
 // Every one-time challenge already collected, so only the repeating ones are left.
@@ -98,4 +98,18 @@ test('the game still works when the browser blocks storage', () => {
   assert.equal(load('speed'), undefined);
   assert.equal(open().store.coins, 0);
   delete globalThis.localStorage;
+});
+
+test('a good Timbang score at any speed earns its reward once', () => {
+  const { goal, coins } = CHALLENGES.timbang;
+  save(KEY, JSON.stringify({ claimed: { ...claimed, timbang: 0 } }));
+  const timbang = readTimbang();
+  const { store } = open(readScores(), [], timbang);
+  timbang.slow = goal - 1;
+  timbang.fast = 1;
+  assert.equal(store.reward(), 0, 'scores of different speeds are not added together');
+  timbang.normal = goal * 3;
+  assert.equal(store.reward(), coins);
+  save(KEY, JSON.stringify({ claimed }));
+  assert.equal(open(readScores(), [], timbang).store.reward(), 0, 'already collected');
 });

@@ -47,6 +47,7 @@
       <div id="level" class="board">
         <h2 id="level-name">Buah 1</h2>
         <div id="pips" role="img" aria-label="0 of 4 stones collected"><i></i><i></i><i></i><i></i></div>
+        <b id="points" role="img" hidden></b>
       </div>
       <button id="store-open" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg>
@@ -78,6 +79,7 @@
           <label><input type="radio" name="buah" value="2" disabled /><span>2<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
           <label><input type="radio" name="buah" value="3" disabled /><span>3<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
           <label><input type="radio" name="buah" value="4" disabled /><span>4<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+          <label class="timbang"><input type="radio" name="buah" value="5" disabled /><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Timbang</span></label>
         </fieldset>
         <fieldset id="speeds" class="groove" aria-label="Toss speed">
           <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
@@ -102,11 +104,7 @@
       <p id="message" aria-live="polite">Loading…</p>
       <div id="stats">
         <p id="stats-speed"></p>
-        <dl>
-          <div><dt>Cleared</dt><dd id="stats-clears"></dd></div>
-          <div><dt>Streak</dt><dd id="stats-streak"></dd></div>
-          <div><dt>Best</dt><dd id="stats-best"></dd></div>
-        </dl>
+        <dl id="stats-list"></dl>
       </div>
       <div id="next">
         <button id="again" class="main" hidden>Play again</button>

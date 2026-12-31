@@ -27,6 +27,14 @@ export const SWIPE_STEER = 1.6; // how much a sideways swipe moves the toss
 // Stones to pick up on each toss, for Buah 1, 2, 3 and 4. Each adds up to the 4 floor stones.
 export const BUAH = [[1, 1, 1, 1], [2, 2], [1, 3], [4]];
 
+// Timbang, the finale, comes after the last Buah.
+export const TIMBANG = BUAH.length + 1;
+// How far from the perfect moment a tap may be to catch 5, 4, 3, 2 and 1 stones. 1 = the whole catchWindow.
+export const TIMBANG_CATCH = [0.25, 0.4, 0.6, 0.8, 1];
+export const TIMBANG_FAN = 0.9; // how far the stones spread out in the air
+export const TIMBANG_RING = 1.4; // how much bigger the ring is for each second left
+export const TIMBANG_SPILL = 2; // sideways speed of the stones that were not caught
+
 export const TAP_RADIUS = 0.55; // how near a tap must be to a stone
 export const DRAG_RADIUS = 0.34; // how near a sliding finger must pass to pick up one more stone
 export const TOUCH_RADIUS = 0.27; // this near to a second stone = you touched it
@@ -86,6 +94,7 @@ export const CHALLENGES = {
   streak: { goal: 3, coins: 100 },
   fast: { goal: 1, coins: 150 },
   bigStreak: { goal: 5, coins: 200 },
+  timbang: { goal: 15, coins: 200 },
   low: { goal: 12, coins: 40, repeat: true },
   // One for each Buah. Harder ones pay more.
   regular: { goal: 3, coins: 40, repeat: true },

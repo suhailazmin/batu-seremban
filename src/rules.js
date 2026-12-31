@@ -1,4 +1,4 @@
-import { BUAH, LATE_GRACE, LOW_TOSS, SPEEDS } from './config.js';
+import { LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TIMBANG_CATCH } from './config.js';
 import { count } from './save.js';
 
 // The rules that need no screen, so `npm test` can check them.
@@ -21,6 +21,15 @@ export function catchResult({ got, wanted, collected }) {
   return collected === 4 ? 'won' : 'next';
 }
 
+// Timbang: how many stones a tap catches. The nearer to the landing, the more. held: stones in the air.
+export function timbangCatch({ t, end, catchWindow }, held) {
+  const off = Math.abs(end - t) / catchWindow;
+  const missed = TIMBANG_CATCH.findIndex((part) => off <= part);
+  return missed < 0 ? 0 : Math.min(TIMBANG_CATCH.length - missed, held);
+}
+// The best Timbang score for each speed: { slow: 12, ... }
+export const readTimbang = (saved) => Object.fromEntries(SPEED_NAMES.map((name) => [name, count(saved?.[name])]));
+
 // Scores for each speed: { slow: { tries, clears, streak, best }, ... }
 export function readScores(saved) {
   return Object.fromEntries(SPEED_NAMES.map((name) => [
@@ -38,9 +47,9 @@ export function addRound(score, won) {
   return true;
 }
 
-// The highest Buah that can be played; one past the last means all are cleared.
+// The highest Buah that can be played. Clearing the last one opens Timbang.
 // Wins saved before there were levels were all on Buah 1.
 export function readUnlocked(saved, scores) {
   const wonBefore = SPEED_NAMES.some((name) => scores[name].clears);
-  return Math.min(Math.max(count(Number(saved)), wonBefore ? 2 : 1), BUAH.length + 1);
+  return Math.min(Math.max(count(Number(saved)), wonBefore ? 2 : 1), TIMBANG);
 }

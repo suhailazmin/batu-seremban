@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUAH, LATE_GRACE, LOW_TOSS, TOSS_MAX, TOSS_MIN } from '../src/config.js';
-import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest } from '../src/rules.js';
+import { BUAH, LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TOSS_MAX, TOSS_MIN } from '../src/config.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readTimbang, readUnlocked, slowest, timbangCatch } from '../src/rules.js';
 
 test('every Buah picks up all 4 floor stones', () => {
   for (const tosses of BUAH) assert.equal(tosses.reduce((a, b) => a + b), 4);
@@ -61,6 +61,30 @@ test('unlocked Buah are read safely', () => {
   assert.equal(readUnlocked(undefined, fresh), 1);
   assert.equal(readUnlocked('3', fresh), 3);
   assert.equal(readUnlocked('nonsense', fresh), 1);
-  assert.equal(readUnlocked('99', fresh), BUAH.length + 1);
+  assert.equal(readUnlocked('99', fresh), TIMBANG);
+  assert.equal(readUnlocked('5', fresh), TIMBANG, 'clearing Buah 4 opens Timbang, for old saves too');
   assert.equal(readUnlocked(undefined, readScores({ slow: { clears: 1 } })), 2, 'wins from before there were levels');
+});
+
+test('Timbang catches more stones the nearer the tap is to the landing', () => {
+  for (const { catchWindow } of Object.values(SPEEDS)) {
+    const at = (left) => timbangCatch({ t: 2 - left, end: 2, catchWindow }, 5);
+    assert.equal(at(0), 5);
+    assert.equal(at(catchWindow * 0.99), 1, 'as soon as the ring is green');
+    const early = Array.from({ length: 100 }, (_, i) => at((catchWindow * i) / 101));
+    assert.deepEqual([...new Set(early)], [5, 4, 3, 2, 1]);
+    assert.ok(at(-LATE_GRACE * 0.99) >= 1, 'a little late still catches something');
+  }
+});
+
+test('Timbang never catches more than was tossed, and few stones are easier to catch', () => {
+  const toss = { t: 1.8, end: 2, catchWindow: 0.4 };
+  assert.equal(timbangCatch({ ...toss, t: 2 }, 3), 3);
+  assert.equal(timbangCatch(toss, 5), 3);
+  assert.equal(timbangCatch(toss, 2), 2);
+});
+
+test('saved Timbang scores are read safely', () => {
+  assert.deepEqual(readTimbang(), { slow: 0, normal: 0, fast: 0 });
+  assert.deepEqual(readTimbang({ slow: 12, normal: -3, fast: 'x', other: 4 }), { slow: 12, normal: 0, fast: 0 });
 });

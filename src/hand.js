@@ -304,6 +304,14 @@ export function createHand() {
     [-0.28, 0.3, -0.25],
     [0.25, 0.3, -0.25],
   ].map((p) => new THREE.Vector3(...p));
+  // And on the back of the hand, for Timbang. Down is up there, as the hand is turned over.
+  const backSlots = [
+    [0, -0.36, -0.03],
+    [-0.29, -0.33, 0.33],
+    [0.29, -0.33, 0.33],
+    [-0.28, -0.33, -0.41],
+    [0.28, -0.33, -0.41],
+  ].map((p) => new THREE.Vector3(...p));
 
   return {
     root,
@@ -322,8 +330,12 @@ export function createHand() {
         bones[2].rotation.x = 0.07 + bend * 0.6;
       });
     },
-    slot(i, out) {
-      return root.localToWorld(out.copy(slots[i]));
+    slot(i, out, back) {
+      return root.localToWorld(out.copy((back ? backSlots : slots)[i]));
+    },
+    // The same place, measured from the middle of the hand once it lies flat.
+    rest(i, back) {
+      return back ? backSlots[i].clone().multiply(new THREE.Vector3(-1, -1, 1)) : slots[i].clone();
     },
   };
 }

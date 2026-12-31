@@ -22,6 +22,9 @@ You lose the round if you miss the catch, pick up too few stones, or touch one y
 | Buah 2 | Two at a time |
 | Buah 3 | One, then three |
 | Buah 4 | All four at once |
+| Timbang | The finale: toss all five for points |
+
+In **Timbang**, toss all five stones and catch them on the back of your hand, then toss those again and catch every one in your palm. Tap when the ring shrinks onto the gold one: the closer you are, the more you catch. Each stone is a point, and you keep going until you miss.
 
 Want more risk? A gentle swipe makes a low toss, with less time to pick up. Stones you catch with low tosses count toward a coin bonus.
 

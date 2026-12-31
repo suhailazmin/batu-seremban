@@ -18,6 +18,7 @@ const CHALLENGE_TEXT = {
   streak: (n) => `Clear ${n} rounds in a row at the same speed`,
   fast: () => 'Clear a round on Fast',
   bigStreak: (n) => `Clear ${n} rounds in a row on Normal or on Fast`,
+  timbang: (n) => `Score ${n} in one round of Timbang`,
   low: (n) => `Pick up and catch ${n} stones with low tosses`,
   regular: (n) => `Clear ${n} more rounds of Buah 1`,
   regular2: (n) => `Clear ${n} more rounds of Buah 2`,
@@ -38,9 +39,9 @@ function coins(amount) {
   return node;
 }
 
-// scores: the live scores from main.js. hasCleared(n): has Buah n ever been cleared? photograph(shelf, id, canvas): draw a small picture of an item.
+// scores: the live scores from main.js. timbang: the best Timbang score for each speed, also live. hasCleared(n): has Buah n ever been cleared? photograph(shelf, id, canvas): draw a small picture of an item.
 // onUse(shelf, id): put a look on. onChange(): the coin count changed.
-export function createStore({ scores, hasCleared, photograph, onUse, onChange }) {
+export function createStore({ scores, timbang, hasCleared, photograph, onUse, onChange }) {
   const saved = loadJson(KEY);
   const state = { coins: count(saved?.coins), owned: {}, using: {}, claimed: {}, counts: {} };
   for (const [shelf, items] of Object.entries(SHELVES)) {
@@ -67,6 +68,7 @@ export function createStore({ scores, hasCleared, photograph, onUse, onChange })
     streak: () => best('slow', 'normal', 'fast'),
     fast: () => scores.fast.clears,
     bigStreak: () => best('normal', 'fast'),
+    timbang: () => Math.max(...Object.values(timbang)),
     low: () => sinceClaimed('low', 'low'),
     regular: () => sinceClaimed('regular', 'clears'),
     regular2: () => sinceClaimed('regular2', 'clears2'),
