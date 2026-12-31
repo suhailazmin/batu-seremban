@@ -31,6 +31,9 @@ export const BUAH = [[1, 1, 1, 1], [2, 2], [1, 3], [4]];
 export const TIMBANG = BUAH.length + 1;
 // How far from the perfect moment a tap may be to catch 5, 4, 3, 2 and 1 stones. 1 = the whole catchWindow.
 export const TIMBANG_CATCH = [0.25, 0.4, 0.6, 0.8, 1];
+// Each full turn takes away this part of the catchWindow, until only the smallest part is left.
+export const TIMBANG_SHRINK = 0.05;
+export const TIMBANG_SMALLEST = 0.5;
 export const TIMBANG_FAN = 0.9; // how far the stones spread out in the air
 export const TIMBANG_RING = 1.4; // how much bigger the ring is for each second left
 export const TIMBANG_GUIDE = 2.5; // seconds the ring stays green before the landing in the practice turn, at any speed

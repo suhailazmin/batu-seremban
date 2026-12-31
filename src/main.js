@@ -3,7 +3,7 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
-import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest, SPEED_NAMES } from './rules.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest, SPEED_NAMES, timbangWindow } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, prepareAmbience, sad, setAmbience, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
@@ -53,7 +53,7 @@ const game = {
   tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
   resume: 0, // seconds left to count down before a toss carries on
   buah: count(Number(load('buah'))) || 1,
-  turn: 0, // good catches so far this round
+  turn: 0, // good catches so far this round. Timbang: full turns, both catches
   got: 0, // stones picked up during this toss
   queue: [], // stones the hand still has to fetch during this toss
   next: 0, // the Buah that was just unlocked
@@ -227,7 +227,8 @@ function flyAlone(toX) {
   return { stone: game.tossStone, from, to: from.clone().setX(toX), fan: V(0, 0, 0) };
 }
 function startToss(power, side) {
-  const { gravity: g, catchWindow } = C.SPEEDS[game.speed];
+  const { gravity: g, catchWindow: usual } = C.SPEEDS[game.speed];
+  const catchWindow = isTimbang() ? timbangWindow(usual, game.turn) : usual;
   const height = THREE.MathUtils.lerp(C.TOSS_MIN, C.TOSS_MAX, power);
   const v = Math.sqrt(2 * g * height);
   const x = isTimbang() ? game.homeX : game.tossStone.mesh.position.x;

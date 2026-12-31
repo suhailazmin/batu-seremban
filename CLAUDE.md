@@ -21,6 +21,8 @@ so don't start new levels or features unprompted.
 - Clearing Buah 4 unlocks Timbang. All 5 stones are tossed and caught on the back of the hand, then those are tossed again and must all be caught in the palm.
   Each stone is a point, and the round goes on until a miss. The nearer the tap is to the landing, the more stones are caught (`TIMBANG_CATCH`).
   Dropping any on the second catch ends the round, as in competition rules; points from earlier turns stay.
+- Timbang gets harder: each full turn leaves less time to catch, down to half (`TIMBANG_SHRINK`, `TIMBANG_SMALLEST`). It counts turns, not points, and the speed of the stones stays the same.
+  Best scores and links from before this rule were kept, though they were a little easier to get.
 - Timbang keeps its own best score per speed. It does not touch the Buah scores, streaks or challenges, and has one coin challenge of its own.
 - The first Timbang turn ever is practice (`game.guide`): the stones slow down and wait for the tap, so it cannot be lost, and it gives no points.
 - Sharing a Timbang score makes a link with `?beat=slow-14`. Opening it starts Timbang at that speed with a score to beat, and unlocks Timbang for good

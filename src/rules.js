@@ -1,4 +1,4 @@
-import { LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TIMBANG_CATCH } from './config.js';
+import { LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TIMBANG_CATCH, TIMBANG_SHRINK, TIMBANG_SMALLEST } from './config.js';
 import { count } from './save.js';
 
 // The rules that need no screen, so `npm test` can check them.
@@ -27,6 +27,8 @@ export function timbangCatch({ t, end, catchWindow }, held) {
   const missed = TIMBANG_CATCH.findIndex((part) => off <= part);
   return missed < 0 ? 0 : Math.min(TIMBANG_CATCH.length - missed, held);
 }
+// Timbang gets harder: less time to catch after each full turn, down to a fair smallest.
+export const timbangWindow = (catchWindow, turns) => catchWindow * Math.max(1 - TIMBANG_SHRINK * turns, TIMBANG_SMALLEST);
 // The best Timbang score for each speed: { slow: 12, ... }
 export const readTimbang = (saved) => Object.fromEntries(SPEED_NAMES.map((name) => [name, count(saved?.[name])]));
 

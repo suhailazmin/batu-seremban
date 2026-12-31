@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUAH, LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TOSS_MAX, TOSS_MIN } from '../src/config.js';
-import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, readScores, readTimbang, readUnlocked, slowest, timbangCatch } from '../src/rules.js';
+import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, readScores, readTimbang, readUnlocked, slowest, timbangCatch, timbangWindow } from '../src/rules.js';
 
 test('every Buah picks up all 4 floor stones', () => {
   for (const tosses of BUAH) assert.equal(tosses.reduce((a, b) => a + b), 4);
@@ -82,6 +82,18 @@ test('Timbang never catches more than was tossed, and few stones are easier to c
   assert.equal(timbangCatch({ ...toss, t: 2 }, 3), 3);
   assert.equal(timbangCatch(toss, 5), 3);
   assert.equal(timbangCatch(toss, 2), 2);
+});
+
+test('Timbang leaves less time to catch after each full turn, but stays fair', () => {
+  for (const { catchWindow } of Object.values(SPEEDS)) {
+    const at = (turns) => timbangWindow(catchWindow, turns);
+    assert.equal(at(0), catchWindow, 'the first turn is as always');
+    for (let turns = 1; turns <= 10; turns++) assert.ok(at(turns) < at(turns - 1));
+    assert.equal(at(500), at(50), 'it stops getting harder');
+    // A tap within 3 screen frames of the perfect moment, early or late, still catches all five at the hardest.
+    const hardest = { end: 2, catchWindow: at(500) };
+    for (const off of [-1.5 / 60, 1.5 / 60]) assert.equal(timbangCatch({ ...hardest, t: 2 + off }, 5), 5);
+  }
 });
 
 test('saved Timbang scores are read safely', () => {

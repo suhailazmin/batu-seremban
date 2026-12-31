@@ -100,13 +100,15 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     if (missed.length) return finish(words.dropped(words.stones(missed.length)));
     if (game.guide) return endGuide();
     game.points += caught;
+    game.turn++; // the next one leaves less time to catch
     // Pick the others up from the floor, ready to toss all five again.
     game.replay = null;
     stones.filter((s) => s.where !== 'hand').forEach((stone, i) => Object.assign(stone, { where: 'hand', slot: caught + i }));
     setPhase('aim');
     const justBeaten = beatsRival() && game.points - caught <= game.rival.points;
     if (justBeaten) cheer();
-    say(`${words.timbangCaught(caught)} ${justBeaten ? `${words.timbangBeat(game.rival.points)}\n` : ''}${prompts.aim()}`);
+    const news = justBeaten ? words.timbangBeat(game.rival.points) : game.turn === 1 ? words.timbangHarder : '';
+    say(`${words.timbangCaught(caught)} ${news && `${news}\n`}${prompts.aim()}`);
   }
   // A round ends with a miss or by leaving it, so a new best or a beaten friend is what counts as a win.
   function finish(reason) {
