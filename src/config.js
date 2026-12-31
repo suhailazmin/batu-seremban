@@ -15,6 +15,7 @@ export const LOW_TOSS = 3; // a toss this high or lower counts for the low toss 
 export const TOSS_SIDE = 0.8; // how far left or right a toss can land
 export const LATE_GRACE = 0.08; // seconds after landing when a catch still counts
 export const EARLY_LOCK = 0.25; // seconds the hand is frozen after tapping too early
+export const RESUME_COUNT = 3; // seconds counted down after leaving the game in the middle of a toss
 
 // Swipes. Speeds are in screen heights per second.
 export const SWIPE_MIN = 0.05; // shorter than this part of the screen = just a tap

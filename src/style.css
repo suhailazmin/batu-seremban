@@ -87,6 +87,10 @@ body:is(:not([data-phase]), [data-phase="scatter"]) #title { opacity: 1; visibil
 #buah :disabled + span { font-size: 0; cursor: default; }
 #buah :disabled + span svg { display: block; }
 
+/* The countdown: a gold stone with a number, above the mat so no stone is hidden. */
+#count { position: fixed; left: 50%; top: 24%; width: 0; display: grid; justify-content: center; pointer-events: none; }
+#count span { display: grid; place-items: center; width: 104px; height: 100px; border-radius: var(--pebble); background: var(--gold-stone); color: var(--plum); font-size: 58px; line-height: 1; font-weight: 800; box-shadow: inset -5px -7px 9px #a4620a66, 0 0 0 5px var(--plum), 0 8px 0 4px #2c0a19; animation: pop 0.35s ease-out; }
+
 /* Bottom: what to do now, written on a soft shadow instead of in a box. */
 footer { bottom: env(safe-area-inset-bottom, 0px); display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 20px; text-align: center; color: var(--cream); }
 footer::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 175px; background: linear-gradient(#2b100800, #2b100880 38%, #2b1008d9 78%); }
@@ -173,7 +177,7 @@ progress::-moz-progress-bar { background: var(--rose); border-radius: 99px; }
 @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
 @keyframes bloom { from { transform: scale(0) rotate(-144deg); } }
 @media (prefers-reduced-motion: reduce) {
-  #swipe .finger, #pips i.on, #reward, #store, #bloom, body[data-phase] footer { animation: none !important; }
+  #swipe .finger, #pips i.on, #reward, #store, #bloom, #count span, body[data-phase] footer { animation: none !important; }
   #title { transition: none; }
 }
 /* Narrow phones. */
@@ -206,6 +210,8 @@ progress::-moz-progress-bar { background: var(--rose); border-radius: 99px; }
   footer { right: auto; width: calc(50vw - 40vh); min-width: 210px; padding-right: 0; align-items: flex-start; text-align: left; }
   footer::before { right: auto; width: 62vw; height: 190px; background: radial-gradient(farthest-side at 0 100%, #2b1008e6, #2b1008a6 45%, #2b100800); }
   #message { font-size: 17px; }
+  #count { top: 14%; }
+  #count span { width: 78px; height: 75px; font-size: 44px; }
   #title { left: var(--edge-left); right: var(--edge-right); top: 64px; height: auto; flex-direction: row; justify-content: space-between; align-items: flex-start; }
   #brand svg { width: calc(50vw - 45vh); min-width: 190px; max-width: 300px; }
   #brand p { display: none; }

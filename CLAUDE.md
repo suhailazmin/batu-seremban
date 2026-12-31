@@ -64,7 +64,8 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 - Sounds and textures are generated in code. The only asset file is `public/preview.jpg`, the picture chat apps show for a shared link; keep it that way.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Controls look like a carved congkak board (`.board`, `.groove`) with stones in its holes. The start board has the Buah and speed choices; during a round only `#speed-now` changes the speed, and the store is hidden.
-- Input uses pointer events, so touch and mouse share one path. Don't add separate handlers.
+- Input uses pointer events, so touch and mouse share one path. Don't add separate handlers. Every finger is followed on its own in `presses`, so two thumbs work.
+- Leaving the page mid-toss sets `game.resume`. While it is above 0, `update()` only counts down and touches do nothing.
 
 ## Testing
 
@@ -77,6 +78,7 @@ It does not cover input, timing on screen or looks. For those, run `npm run dev`
 - `scatter(stones.map((s) => s.hull), power)` runs a throw without playing it; `bad: 0` in the result means a fair layout
 
 Check every gameplay change with **both touch and mouse**: a full win, a missed catch, and a too-early tap.
+Check touch with two thumbs too: one resting while the other taps.
 Use a phone-sized portrait screen as well as a desktop one.
 
 ## Deployment

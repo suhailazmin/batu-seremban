@@ -66,6 +66,7 @@ const HOME = V(0, 0.65, 2.6);
 const game = {
   phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
   tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
+  resume: 0, // seconds left to count down before a toss carries on
   buah: Math.min(count(Number(load('buah'))) || 1, unlocked, C.BUAH.length),
   turn: 0, // good catches so far this round
   got: 0, // stones picked up during this toss
@@ -141,7 +142,7 @@ function updateHud() {
 }
 // The moving finger. Steps aside while the player is touching the screen.
 function updateSwipeHint() {
-  $('swipe').toggleAttribute('hidden', game.knowsSwipe || !!press || !['scatter', 'aim'].includes(game.phase));
+  $('swipe').toggleAttribute('hidden', game.knowsSwipe || presses.size > 0 || !['scatter', 'aim'].includes(game.phase));
 }
 function setPhase(phase) {
   game.phase = phase;
@@ -301,9 +302,10 @@ function stonesNear(point) {
     .sort((a, b) => a.d - b.d);
 }
 
-let press = null;
+// Fingers on the screen now. Each is followed on its own, so a resting thumb never blocks the other one.
+const presses = new Map();
 // Start timing a swipe when the finger really moves up, so holding still first doesn't weaken it.
-function trackSwipe(e) {
+function trackSwipe(press, e) {
   if (press.swiping) return;
   const seconds = Math.min((e.timeStamp - press.start.time) / 1000, C.SWIPE_MIN_TIME);
   press.swiping = (press.start.y - e.clientY) / innerHeight > C.SWIPE_SLOW * seconds;
@@ -339,15 +341,15 @@ function sweep(from, to) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!e.isPrimary) return;
   unlockSound();
   canvas.setPointerCapture(e.pointerId);
-  press = {
-    x: e.clientX, y: e.clientY, phase: game.phase, grabbed: false,
+  const press = {
+    x: e.clientX, y: e.clientY, phase: game.phase, toss: game.toss, grabbed: false,
     start: { y: e.clientY, time: e.timeStamp }, swiping: false, at: floorPoint(e),
   };
+  presses.set(e.pointerId, press);
   updateSwipeHint();
-  if (game.lock > 0) return;
+  if (game.lock > 0 || game.resume > 0) return;
   if (game.phase === 'choose' && !game.grab) reachFor(e);
   else if (game.phase === 'air') {
     if (room() > 0 && reachFor(e)) press.grabbed = true;
@@ -358,11 +360,13 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (!press || !e.isPrimary) return;
-  trackSwipe(e);
-  if (press.phase !== 'air' || game.phase !== 'air') return;
+  const press = presses.get(e.pointerId);
+  if (!press) return;
+  trackSwipe(press, e);
+  if (!press.toss || press.toss !== game.toss) return; // a finger left resting from an earlier toss touches nothing
   const from = press.at;
   press.at = floorPoint(e);
+  if (game.resume > 0) return;
   if (!press.grabbed) {
     // Dragging onto a stone also grabs it.
     if (room() > 0 && game.lock <= 0) press.grabbed = reachFor(e);
@@ -375,11 +379,12 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 canvas.addEventListener('pointerup', (e) => {
-  if (!press || !e.isPrimary) return;
+  const press = presses.get(e.pointerId);
+  if (!press) return;
   unlockSound(); // phones only allow sound once the finger lifts
-  trackSwipe(e);
+  trackSwipe(press, e);
   const { x, y, start, phase } = press;
-  press = null;
+  presses.delete(e.pointerId);
   updateSwipeHint();
   if (phase !== game.phase || game.grab) return;
   if (phase !== 'scatter' && phase !== 'aim') return;
@@ -396,10 +401,37 @@ canvas.addEventListener('pointerup', (e) => {
 });
 // Without this, a low tap that ends the round also presses the button that appears under the finger.
 canvas.addEventListener('touchend', (e) => e.preventDefault());
-canvas.addEventListener('pointercancel', () => {
-  press = null;
+canvas.addEventListener('pointercancel', (e) => {
+  presses.delete(e.pointerId);
   updateSwipeHint();
 });
+
+// Leaving in the middle of a toss (a call, another app) stops it. Coming back counts down first.
+let saidBefore; // the message to put back after the countdown
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  presses.clear();
+  updateSwipeHint();
+  if (game.phase !== 'air') return;
+  if (!game.resume) saidBefore = $('message').textContent;
+  game.resume = C.RESUME_COUNT;
+  say('Get ready, your stone is still in the air');
+  showCount();
+});
+function showCount() {
+  const left = Math.ceil(game.resume);
+  $('count').hidden = !left;
+  if ($('count').textContent === String(left)) return;
+  const number = document.createElement('span'); // a new one each time, so it pops
+  number.textContent = left;
+  $('count').replaceChildren(number);
+  if (left) clack(0.15);
+}
+function countDown(dt) {
+  game.resume = Math.max(0, game.resume - dt);
+  showCount();
+  if (!game.resume) say(saidBefore);
+}
 
 function chooseBuah(n) {
   game.buah = n;
@@ -570,6 +602,7 @@ function updateGlow(dt) {
 
 const spot = V(0, 0, 0);
 function update(dt) {
+  if (game.resume > 0) return countDown(dt);
   game.time += dt;
   game.lock = Math.max(0, game.lock - dt);
   updateReplay(dt);
