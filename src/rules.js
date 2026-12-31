@@ -1,4 +1,4 @@
-import { LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TIMBANG_CATCH, TIMBANG_SHRINK, TIMBANG_SMALLEST } from './config.js';
+import { LATE_GRACE, LOW_TOSS, PRACTICE_GREEN, SPEEDS, TIMBANG, TIMBANG_CATCH, TIMBANG_SHRINK, TIMBANG_SMALLEST } from './config.js';
 import { count } from './save.js';
 
 // The rules that need no screen, so `npm test` can check them.
@@ -12,6 +12,13 @@ export const isLow = (height) => height <= LOW_TOSS;
 export function inWindow({ t, end, catchWindow }) {
   const left = end - t;
   return left <= catchWindow && left >= -LATE_GRACE;
+}
+
+// Practice: how far the toss is after dt more seconds. It slows down while the ring is green, and waits at the landing.
+// ready: every stone is picked up. Until then the toss waits at its highest point.
+export function practiceTime(toss, dt, ready) {
+  const { t, end, catchWindow } = toss;
+  return Math.min(t + dt * (inWindow(toss) ? catchWindow / PRACTICE_GREEN : 1), ready ? end : end / 2);
 }
 
 // What a catch leads to. got and wanted: stones for this toss. collected: stones for the whole round.
@@ -31,6 +38,9 @@ export function timbangCatch({ t, end, catchWindow }, held) {
 export const timbangWindow = (catchWindow, turns) => catchWindow * Math.max(1 - TIMBANG_SHRINK * turns, TIMBANG_SMALLEST);
 // The best Timbang score for each speed: { slow: 12, ... }
 export const readTimbang = (saved) => Object.fromEntries(SPEED_NAMES.map((name) => [name, count(saved?.[name])]));
+
+// The best scores with a round added, whether it has ended or not.
+export const withRound = (best, speed, points) => ({ ...best, [speed]: Math.max(best[speed], points) });
 
 // "Beat my score" links: the game's address with ?beat=slow-14 at the end.
 export const beatLink = (url, speed, points) => `${url}?beat=${speed}-${points}`;

@@ -16,6 +16,8 @@ After the first visit it also works without internet. To keep it on your phone l
 4. While it is in the air, tap the stones you need, or slide a finger over them.
 5. Tap again to catch when the ring turns green.
 
+Your very first toss is practice: the stone waits for you, so you can't lose it.
+
 You lose the round if you miss the catch, pick up too few stones, or touch one you don't need.
 
 | Level | Pick up |

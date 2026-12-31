@@ -36,8 +36,11 @@ export const TIMBANG_SHRINK = 0.05;
 export const TIMBANG_SMALLEST = 0.5;
 export const TIMBANG_FAN = 0.9; // how far the stones spread out in the air
 export const TIMBANG_RING = 1.4; // how much bigger the ring is for each second left
-export const TIMBANG_GUIDE = 2.5; // seconds the ring stays green before the landing in the practice turn, at any speed
 export const TIMBANG_SPILL = 2; // sideways speed of the stones that were not caught
+
+// The first toss ever, in Buah 1 and in Timbang, is practice.
+export const PRACTICE_GREEN = 2.5; // seconds the ring stays green before the landing, at any speed
+export const PUT_BACK = 0.35; // seconds for the practice stone of Buah 1 to go back to the floor
 
 export const TAP_RADIUS = 0.55; // how near a tap must be to a stone
 export const DRAG_RADIUS = 0.34; // how near a sliding finger must pass to pick up one more stone

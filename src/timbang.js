@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as C from './config.js';
-import { beatLink, beats, inWindow, readBeat, readTimbang, timbangCatch } from './rules.js';
+import { beatLink, beats, inWindow, practiceTime, readBeat, readTimbang, timbangCatch, withRound } from './rules.js';
 import { load, loadJson, save } from './save.js';
 import { buzz, cheer, clack } from './sound.js';
 import { words } from './text.js';
@@ -25,6 +25,9 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     guide: load('knowsTimbang') !== 'yes' && !Object.values(best).some(Boolean), // the first turn is for practice
   });
   const isGuiding = () => game.buah === C.TIMBANG && game.guide;
+  // After every turn, so closing the page in the middle of a round loses nothing.
+  // `best` itself waits for the end of the round, which compares with it.
+  const keepBest = () => save(BEST_KEY, JSON.stringify(withRound(best, game.roundSpeed, game.points)));
   const beatsRival = () => !!game.rival && beats(game.rival, game.roundSpeed, game.points);
 
   // Stays still, to show the size the ring has at the perfect moment.
@@ -56,7 +59,7 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
   // It cannot be lost: the stones slow down, then wait at the landing for the tap.
   function guideToss(toss, dt) {
     const before = toss.t;
-    toss.t = Math.min(before + dt * (inWindow(toss) ? toss.catchWindow / C.TIMBANG_GUIDE : 1), toss.end);
+    toss.t = practiceTime(toss, dt, true);
     const now = (test) => test(toss) && !test({ ...toss, t: before });
     if (now(isPerfect)) say(words.guideNow);
     else if (now(inWindow)) say(words.guideGreen);
@@ -100,6 +103,7 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     if (missed.length) return finish(words.dropped(words.stones(missed.length)));
     if (game.guide) return endGuide();
     game.points += caught;
+    keepBest();
     game.turn++; // the next one leaves less time to catch
     // Pick the others up from the floor, ready to toss all five again.
     game.replay = null;
@@ -113,10 +117,8 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
   // A round ends with a miss or by leaving it, so a new best or a beaten friend is what counts as a win.
   function finish(reason) {
     const isBest = game.points > best[game.roundSpeed];
-    if (isBest) {
-      best[game.roundSpeed] = game.points;
-      save(BEST_KEY, JSON.stringify(best));
-    }
+    if (isBest) best[game.roundSpeed] = game.points;
+    keepBest();
     game.beaten = beatsRival();
     if (game.beaten) history.replaceState(null, '', location.pathname); // so a reload does not ask again
     let text = reason;

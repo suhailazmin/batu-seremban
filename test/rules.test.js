@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUAH, LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TOSS_MAX, TOSS_MIN } from '../src/config.js';
-import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, readScores, readTimbang, readUnlocked, slowest, timbangCatch, timbangWindow } from '../src/rules.js';
+import { BUAH, LATE_GRACE, LOW_TOSS, PRACTICE_GREEN, SPEEDS, TIMBANG, TOSS_MAX, TOSS_MIN } from '../src/config.js';
+import { addRound, beatLink, beats, catchResult, inWindow, isLow, practiceTime, readBeat, readScores, readTimbang, readUnlocked, slowest, timbangCatch, timbangWindow, withRound } from '../src/rules.js';
 
 test('every Buah picks up all 4 floor stones', () => {
   for (const tosses of BUAH) assert.equal(tosses.reduce((a, b) => a + b), 4);
@@ -99,6 +99,29 @@ test('Timbang leaves less time to catch after each full turn, but stays fair', (
 test('saved Timbang scores are read safely', () => {
   assert.deepEqual(readTimbang(), { slow: 0, normal: 0, fast: 0 });
   assert.deepEqual(readTimbang({ slow: 12, normal: -3, fast: 'x', other: 4 }), { slow: 12, normal: 0, fast: 0 });
+});
+
+test('a Timbang round can be saved before it ends, without changing the scores in use', () => {
+  const best = { slow: 5, normal: 3, fast: 0 };
+  assert.deepEqual(withRound(best, 'slow', 9), { slow: 9, normal: 3, fast: 0 });
+  assert.deepEqual(withRound(best, 'slow', 4), best, 'a worse round never lowers a best');
+  assert.equal(best.slow, 5, 'the end of the round still sees a new best');
+});
+
+test('a practice toss waits for the player, so it cannot be lost', () => {
+  for (const { catchWindow } of Object.values(SPEEDS)) {
+    const toss = { t: 0, end: 2, catchWindow };
+    const run = (seconds, ready) => { for (let i = 0; i < seconds * 60; i++) toss.t = practiceTime(toss, 1 / 60, ready); };
+    run(60, false);
+    assert.equal(toss.t, 1, 'waits at the top until the stone is picked up');
+    run(1 - catchWindow + 0.05, true);
+    assert.ok(inWindow(toss));
+    run(PRACTICE_GREEN - 0.2, true);
+    assert.ok(toss.t < toss.end, 'comes down slowly while the ring is green');
+    run(60, true);
+    assert.equal(toss.t, toss.end);
+    assert.ok(inWindow(toss), 'and can still be caught');
+  }
 });
 
 test('a link to beat a score carries its speed and points', () => {

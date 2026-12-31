@@ -3,7 +3,7 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
-import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest, SPEED_NAMES, timbangWindow } from './rules.js';
+import { addRound, catchResult, inWindow, isLow, practiceTime, readScores, readUnlocked, slowest, SPEED_NAMES, timbangWindow } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, prepareAmbience, sad, setAmbience, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
@@ -59,6 +59,7 @@ const game = {
   next: 0, // the Buah that was just unlocked
   early: false, // tapped too early at least once this round
   time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
+  practice: load('knowsBuah') !== 'yes' && !SPEED_NAMES.some((name) => scores[name].tries), // the first toss of Buah 1 is for practice
 };
 // Adds its own part to the state: back, points, rival, beaten and guide.
 const timbang = createTimbang({ game, stones, hand, home: HOME, scene, say, setPhase, endRound, dropToss });
@@ -93,6 +94,7 @@ const store = createStore({
 });
 
 const isTimbang = () => game.buah === C.TIMBANG;
+const isPractice = () => game.buah === 1 && game.practice;
 const levelName = (n) => (n === C.TIMBANG ? 'Timbang' : `Buah ${n}`);
 const need = () => C.BUAH[game.buah - 1]?.[game.turn] ?? 0; // stones to pick up on this toss. Timbang needs none
 const isOver = () => ['won', 'lost'].includes(game.phase);
@@ -105,9 +107,10 @@ const PROMPTS = {
   scatter: () => (isTimbang() ? timbang.prompts.scatter() : words.scatterBuah[game.buah - 1] || words.scatter),
   scattering: () => words.scattering,
   choose: () => words.choose,
-  aim: () => (isTimbang() ? timbang.prompts.aim() : game.buah === 1 ? words.aimFirst : words.aim(words.stones(need()))),
+  aim: () => (isTimbang() ? timbang.prompts.aim() : isPractice() ? words.practiceAim : game.buah === 1 ? words.aimFirst : words.aim(words.stones(need()))),
   air() {
     if (isTimbang()) return timbang.prompts.air();
+    if (isPractice()) return words.practiceAir;
     const grab = game.buah === 1 ? words.airFirst : words.air(words.stones(need()));
     return game.toss.low ? `${words.lowToss} ${grab}` : grab;
   },
@@ -259,6 +262,7 @@ function grabLanded() {
   const { stone, foul } = game.grab;
   game.grab.taken = true;
   stone.where = 'hand';
+  stone.lay = stone.mesh.position.clone(); // the practice stone goes back here
   clack();
   if (game.phase === 'choose') {
     stone.slot = 0;
@@ -289,6 +293,7 @@ function tryCatch() {
   game.pulse = 1;
   clack(0.35);
   buzz(C.BUZZ.catch);
+  if (isPractice()) return endPractice();
   const wanted = need();
   let bonus = '';
   if (game.got === wanted) {
@@ -307,6 +312,25 @@ function tryCatch() {
     setPhase('aim');
     if (bonus) say(`${bonus}\n${PROMPTS.aim()}`);
   }
+}
+
+// The practice toss of Buah 1 cannot be lost and counts for nothing: its stone goes back, and the real round starts.
+function endPractice() {
+  const stone = stones.find((s) => s.where === 'hand' && s.slot === 1);
+  Object.assign(game, { practice: false, collected: 0, got: 0, early: false, roundSpeed: null }); // the real round may use another speed
+  save('knowsBuah', 'yes');
+  putBack(stone);
+  setPhase('aim');
+  say(words.practiceDone);
+  cheer();
+}
+function putBack(stone) {
+  const from = stone.mesh.position.clone();
+  const q = stone.mesh.quaternion.clone();
+  const steps = Math.round(C.PUT_BACK / physics.STEP);
+  const frames = Array.from({ length: steps + 1 }, (_, i) => [{ p: from.clone().lerp(stone.lay, ease(i / steps)), q }]);
+  stone.where = 'replay';
+  game.replay = { frames, clicks: [C.PUT_BACK * 0.9], stones: [stone], t: 0, done() {} };
 }
 
 function loseTurn(reason) {
@@ -369,7 +393,7 @@ function reachFor(e) {
   // Touching a second stone picks it up too if this toss needs more. Otherwise it is a foul.
   const second = near[1]?.d < C.TOUCH_RADIUS ? near[1].stone : null;
   const both = game.phase === 'air' && second && room() > 1;
-  claim(near[0].stone, !!second && !both);
+  claim(near[0].stone, !!second && !both && !isPractice());
   if (both) claim(second, false);
   return true;
 }
@@ -422,7 +446,7 @@ canvas.addEventListener('pointermove', (e) => {
     // Dragging onto a stone also grabs it.
     if (room() > 0 && game.lock <= 0) press.grabbed = reachFor(e);
   } else if (room() > 0) sweep(from, press.at);
-  else {
+  else if (!isPractice()) {
     // Still dragging after a grab: brushing another stone is a foul.
     const [other] = stonesNear(press.at);
     if (other?.d < C.TOUCH_RADIUS) loseTurn(words.touched);
@@ -631,6 +655,7 @@ function updateToss(dt) {
   timbang.showGoal(t);
   if (!t) return;
   if (timbang.isGuiding()) timbang.guideToss(t, dt);
+  else if (isPractice()) t.t = practiceTime(t, dt, game.got === need());
   else t.t += dt;
   const part = Math.min(t.t / t.end, 1);
   const height = t.v * t.t - (t.g * t.t * t.t) / 2;
@@ -647,6 +672,7 @@ function updateToss(dt) {
   if (ready && t.readyAt === undefined) {
     t.readyAt = t.t;
     ding();
+    if (isPractice()) say(words.guideNow);
   }
   const pop = ready ? Math.max(0, 1 - (t.t - t.readyAt) / 0.18) : 0;
   ringFill.visible = ready;
