@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUAH, LATE_GRACE, LOW_TOSS, SPEEDS, TIMBANG, TOSS_MAX, TOSS_MIN } from '../src/config.js';
-import { addRound, catchResult, inWindow, isLow, readScores, readTimbang, readUnlocked, slowest, timbangCatch } from '../src/rules.js';
+import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, readScores, readTimbang, readUnlocked, slowest, timbangCatch } from '../src/rules.js';
 
 test('every Buah picks up all 4 floor stones', () => {
   for (const tosses of BUAH) assert.equal(tosses.reduce((a, b) => a + b), 4);
@@ -87,4 +87,26 @@ test('Timbang never catches more than was tossed, and few stones are easier to c
 test('saved Timbang scores are read safely', () => {
   assert.deepEqual(readTimbang(), { slow: 0, normal: 0, fast: 0 });
   assert.deepEqual(readTimbang({ slow: 12, normal: -3, fast: 'x', other: 4 }), { slow: 12, normal: 0, fast: 0 });
+});
+
+test('a link to beat a score carries its speed and points', () => {
+  for (const speed of Object.keys(SPEEDS)) {
+    const { search } = new URL(beatLink('https://example.com/game/', speed, 14));
+    assert.deepEqual(readBeat(search), { speed, points: 14 });
+  }
+  assert.deepEqual(readBeat('?from=chat&beat=fast-3'), { speed: 'fast', points: 3 }, 'chat apps may add their own parts');
+});
+
+test('broken or silly links are ignored', () => {
+  for (const search of ['', '?beat', '?beat=', '?beat=slow', '?beat=slow-0', '?beat=slow--5', '?beat=slow-1.5', '?beat=slow-99999', '?beat=warp-5', '?beat=constructor-5', '?beat=slow-<b>']) {
+    assert.equal(readBeat(search), null, search);
+  }
+});
+
+test('a score is beaten only with more points, at the same speed or faster', () => {
+  const rival = { speed: 'normal', points: 14 };
+  assert.equal(beats(rival, 'normal', 14), false, 'a draw is not enough');
+  assert.equal(beats(rival, 'normal', 15), true);
+  assert.equal(beats(rival, 'fast', 15), true);
+  assert.equal(beats(rival, 'slow', 50), false);
 });

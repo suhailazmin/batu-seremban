@@ -22,6 +22,8 @@ so don't start new levels or features unprompted.
   Each stone is a point, and the round goes on until a miss. The nearer the tap is to the landing, the more stones are caught (`TIMBANG_CATCH`).
   Dropping any on the second catch ends the round, as in competition rules; points from earlier turns stay.
 - Timbang keeps its own best score per speed. It does not touch the Buah scores, streaks or challenges, and has one coin challenge of its own.
+- Sharing a Timbang score makes a link with `?beat=slow-14`. Opening it starts Timbang at that speed with a score to beat, and unlocks Timbang for good
+  (but not Buah 2 to 4). It must be beaten at the same speed or a faster one. There is no server, so a link can be faked.
 - The order of picking up is in `BUAH` in `src/config.js`, and follows Malaysian competition rules (Buah 3 is one, then three).
 - A soft swipe makes a low toss (`LOW_TOSS`). Stones caught with one count for a repeating bonus challenge.
 - Stones are picked up by tapping them in turn or sliding a finger over them.

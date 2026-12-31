@@ -30,6 +30,16 @@ export function timbangCatch({ t, end, catchWindow }, held) {
 // The best Timbang score for each speed: { slow: 12, ... }
 export const readTimbang = (saved) => Object.fromEntries(SPEED_NAMES.map((name) => [name, count(saved?.[name])]));
 
+// "Beat my score" links: the game's address with ?beat=slow-14 at the end.
+export const beatLink = (url, speed, points) => `${url}?beat=${speed}-${points}`;
+// Anyone can edit a link, so anything that is not a speed and a sensible score is ignored.
+export function readBeat(search) {
+  const [, speed, points] = new URLSearchParams(search).get('beat')?.match(/^([a-z]+)-([1-9]\d{0,3})$/) ?? [];
+  return SPEED_NAMES.includes(speed) ? { speed, points: Number(points) } : null;
+}
+// rival: { speed, points } from a link. A slower round does not count.
+export const beats = (rival, speed, points) => points > rival.points && slowest(speed, rival.speed) === rival.speed;
+
 // Scores for each speed: { slow: { tries, clears, streak, best }, ... }
 export function readScores(saved) {
   return Object.fromEntries(SPEED_NAMES.map((name) => [

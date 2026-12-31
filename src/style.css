@@ -48,7 +48,7 @@ header button svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-
 #pips i { width: 21px; height: 19px; border-radius: 50%; background: #2f1009; box-shadow: inset 0 3px 3px #000a, 0 1px 0 #b8714699; }
 #pips i.on { border-radius: var(--pebble); background: radial-gradient(circle at 35% 25%, #fff7, #fff0 40%), var(--stone); box-shadow: 0 0 0 1.5px #fff6e4d9, 0 2px 2px 1px #0008; animation: pop 0.35s ease-out; }
 #pips .end:not(:last-child) { margin-right: 6px; }
-#points { min-width: 34px; padding: 0 9px; border-radius: 99px; background: var(--gold-stone); color: var(--plum); font-size: 17px; line-height: 25px; text-align: center; }
+#points { white-space: nowrap; min-width: 34px; padding: 0 9px; border-radius: 99px; background: var(--gold-stone); color: var(--plum); font-size: 17px; line-height: 25px; text-align: center; }
 #store-open { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 15px 2px 13px; font-size: 17px; }
 #store-open svg { width: 23px; height: 23px; }
 #store-open:disabled { cursor: default; }
@@ -192,6 +192,9 @@ progress::-moz-progress-bar { background: var(--rose); border-radius: 99px; }
   #level h2 { font-size: 16px; }
   #pips { gap: 3px; }
   #pips i { width: 18px; height: 17px; }
+  /* A score to beat, like 88 / 99, needs more room. */
+  #points.goal { padding: 0 6px; font-size: 14px; }
+  #level:has(#points.goal:not([hidden])) ~ #speed-now svg { display: none; }
   :is([data-phase="won"], [data-phase="lost"]) #store-open svg { display: none; }
 }
 @media (max-width: 339px) {
