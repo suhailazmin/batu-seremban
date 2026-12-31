@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as C from './config.js';
-import { beatLink, beats, inWindow, practiceTime, readBeat, readTimbang, timbangCatch, withRound } from './rules.js';
+import { beatLink, beats, inWindow, practiceTime, readBeat, readTimbang, tapTiming, timbangCatch, withRound } from './rules.js';
 import { load, loadJson, save } from './save.js';
 import { buzz, cheer, clack } from './sound.js';
 import { words } from './text.js';
@@ -97,10 +97,15 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     game.pulse = 1;
     buzz(C.BUZZ.catch);
     const missed = flying.slice(caught);
+    const when = words.tapped[tapTiming(game.toss)];
     if (missed.length) dropToss(missed);
     game.toss = null;
-    if (game.back) return setPhase('aim');
-    if (missed.length) return finish(words.dropped(words.stones(missed.length)));
+    if (game.back) {
+      setPhase('aim');
+      if (missed.length) say(words.timbangFew(when, caught));
+      return;
+    }
+    if (missed.length) return finish(words.dropped(when, words.stones(missed.length)));
     if (game.guide) return endGuide();
     game.points += caught;
     keepBest();

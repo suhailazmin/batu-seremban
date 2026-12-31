@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUAH, LATE_GRACE, LOW_TOSS, PRACTICE_GREEN, SPEEDS, TIMBANG, TOSS_MAX, TOSS_MIN } from '../src/config.js';
-import { addRound, beatLink, beats, catchResult, inWindow, isLow, practiceTime, readBeat, readScores, readTimbang, readUnlocked, slowest, timbangCatch, timbangWindow, withRound } from '../src/rules.js';
+import { addRound, beatLink, beats, catchResult, inWindow, isLow, practiceTime, readBeat, readScores, readTimbang, readUnlocked, slowest, tapTiming, timbangCatch, timbangWindow, withRound } from '../src/rules.js';
 
 test('every Buah picks up all 4 floor stones', () => {
   for (const tosses of BUAH) assert.equal(tosses.reduce((a, b) => a + b), 4);
@@ -74,6 +74,14 @@ test('Timbang catches more stones the nearer the tap is to the landing', () => {
     const early = Array.from({ length: 100 }, (_, i) => at((catchWindow * i) / 101));
     assert.deepEqual([...new Set(early)], [5, 4, 3, 2, 1]);
     assert.ok(at(-LATE_GRACE * 0.99) >= 1, 'a little late still catches something');
+  }
+});
+
+test('a tap that drops stones is called early or late', () => {
+  for (const { catchWindow } of Object.values(SPEEDS)) {
+    const toss = { end: 2, catchWindow: timbangWindow(catchWindow, 500) };
+    assert.equal(tapTiming({ ...toss, t: 2 - toss.catchWindow * 0.9 }), 'early');
+    assert.equal(tapTiming({ ...toss, t: 2 + LATE_GRACE * 0.9 }), 'late');
   }
 });
 

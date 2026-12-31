@@ -4,7 +4,7 @@ A 3D browser game of **Batu Seremban**, the Malaysian version of five stones. To
 
 **[Play it here](https://suhailazmin.github.io/batu-seremban/)**, on a phone or a computer, in English or Bahasa Melayu. There is nothing to install.
 
-After the first visit it also works without internet. To keep it on your phone like an app, open the browser's menu and choose **Install app** or **Add to Home screen** (on an iPhone: Share, then **Add to Home Screen**).
+After the first visit it also works without internet. To keep it on your phone like an app, tap the arrow button at the top of the start screen, or use your browser's menu (on an iPhone: Share, then **Add to Home Screen**). On an iPhone the installed game starts fresh, so add it before you collect too many coins.
 
 [![Five stones on a woven mat, with a hand ready to catch](public/preview.jpg)](https://suhailazmin.github.io/batu-seremban/)
 
@@ -66,5 +66,5 @@ npm run dev
 | `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |
 | `src/looks.js`, `src/store.js` | Stone sets, backgrounds, sleeves, coins and challenges |
 | `src/text.js` | Every word in the game, in English and Bahasa Melayu |
-| `src/sw.js` | Saves the game for playing offline |
+| `src/sw.js`, `src/install.js` | Saves the game for playing offline, and adds it to the home screen |
 | `src/sound.js`, `src/ambience.js`, `src/save.js` | Sound effects, background sounds, vibration and saved progress |

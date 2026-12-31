@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import * as C from './config.js';
 import { createHand } from './hand.js';
+import { createInstall } from './install.js';
 import { stoneMaterial } from './looks.js';
-import { count, load, loadJson, save } from './save.js';
+import { count, keepSaved, load, loadJson, save } from './save.js';
 import { addRound, catchResult, inWindow, isLow, practiceTime, readScores, readUnlocked, slowest, SPEED_NAMES, timbangWindow } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, prepareAmbience, sad, setAmbience, setMuted, unlockSound, whoosh } from './sound.js';
@@ -212,7 +213,8 @@ function endRound(won, text) {
   setPhase(won ? 'won' : 'lost');
   say(text, won ? 'good' : 'bad');
   (won ? cheer : sad)();
-  if (!won) buzz(C.BUZZ.lose);
+  if (won) keepSaved(); // now there is something to lose
+  else buzz(C.BUZZ.lose);
 }
 
 let throws; // fair scatters, worked out ahead
@@ -568,6 +570,7 @@ $('language').addEventListener('click', () => {
   setLanguage(language === 'en' ? 'ms' : 'en');
   showWords();
 });
+createInstall();
 function mute(on) {
   setMuted(on);
   $('mute').setAttribute('aria-pressed', on);

@@ -21,6 +21,7 @@ so don't start new levels or features unprompted.
 - Clearing Buah 4 unlocks Timbang. All 5 stones are tossed and caught on the back of the hand, then those are tossed again and must all be caught in the palm.
   Each stone is a point, and the round goes on until a miss. The nearer the tap is to the landing, the more stones are caught (`TIMBANG_CATCH`).
   Dropping any on the second catch ends the round, as in competition rules; points from earlier turns stay.
+- When stones are dropped in Timbang, the message says if the tap was early or late (`tapTiming`).
 - Timbang gets harder: each full turn leaves less time to catch, down to half (`TIMBANG_SHRINK`, `TIMBANG_SMALLEST`). It counts turns, not points, and the speed of the stones stays the same.
   Best scores and links from before this rule were kept, though they were a little easier to get.
 - The first Buah 1 toss ever is practice too (`game.practice`): the stone waits at the top until another is picked up, then at the landing for the tap. Touching a second stone is not a foul.
@@ -49,7 +50,8 @@ so don't start new levels or features unprompted.
 - `src/looks.js`: every stone set, background and sleeve the store sells, drawn in code
 - `src/store.js`: coins, challenges and the store window
 - `src/text.js`: every word the player sees, in English and Bahasa Melayu, and which language is in use
-- `src/save.js`: reading and writing browser storage safely
+- `src/save.js`: reading and writing browser storage safely, and asking the browser to keep it (`keepSaved`, after a win)
+- `src/install.js`: the button on the start board that adds the game to the home screen, only where that works
 - `src/hand.js`: the hand (one skin wrapped around tubes at load, with bones inside), the sleeve, finger curl, and the palm slots where held stones sit. Building it must stay quick on slow phones
 - `src/sound.js`: sound effects and phone vibration
 - `src/ambience.js`: the quiet looping sound of each background
@@ -92,10 +94,11 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 **Playing offline.** `vite.config.js` publishes `src/sw.js` with the list of built files, so new files are saved without extra work. Players online
 always get the newest page; the saved one opens only when there is no internet or it is very slow. A new version is saved next to the old one, which goes
 once no page uses it. Take care here: a mistake can leave players stuck on an old version. `public/manifest.webmanifest` lets phones install the game.
+iPhones have no install question, so `#install` shows the steps there (`#home`). An installed game on an iPhone has its own storage, apart from Safari: scores and coins do not move to it, and the steps say so.
 
 ## Testing
 
-`npm test` covers the rules, saved data, coins, fair scatters, offline saving and that both languages have every word. Add a test when one of those changes.
+`npm test` covers the rules, saved data and keeping it, coins, fair scatters, offline saving and that both languages have every word. Add a test when one of those changes.
 For offline play, also try the build with `npm run preview`: open it once, stop the server, reload.
 The tests do not cover input, timing on screen or looks. For those, run `npm run dev` and use `window.__game` in the browser console:
 

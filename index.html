@@ -55,7 +55,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg>
         <span class="coins"><i class="coin"></i><span id="coins">0</span></span>
       </button>
-      <!-- On the start board only. -->
+      <!-- These two are on the start board only. install.js shows the first where it works. -->
+      <button id="install" data-label="install" aria-label="Add to home screen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 15v5h16v-5" /></svg>
+      </button>
       <button id="language" aria-label="English / Bahasa Melayu"><span lang="en">EN</span><span lang="ms">BM</span></button>
       <!-- While playing, one small button steps through the speeds. -->
       <button id="speed-now">
@@ -140,6 +143,18 @@
         </fieldset>
         <p id="store-say" aria-live="polite"></p>
         <ul id="shelf"></ul>
+      </div>
+    </dialog>
+    <!-- How to add the game to the home screen of an iPhone, which has no question of its own. -->
+    <dialog id="home" aria-labelledby="home-name">
+      <div>
+        <h2 id="home-name" data-text="install">Add to home screen</h2>
+        <ol>
+          <li data-text="installShare">In Safari, tap Share. It may be under the ••• button</li>
+          <li data-text="installAdd">Choose “Add to Home Screen”</li>
+        </ol>
+        <p data-text="installFresh">It starts fresh: scores and coins from this page do not move to it.</p>
+        <button id="home-close" class="main" data-text="ok">OK</button>
       </div>
     </dialog>
     <script>
