@@ -2,29 +2,11 @@ import { CHALLENGES, PRICES } from './config.js';
 import { BACKGROUNDS, SLEEVES, STONE_SETS } from './looks.js';
 import { count, loadJson, save } from './save.js';
 import { coinSound, unlockSound } from './sound.js';
+import { words } from './text.js';
 
 // The store window: stone sets, backgrounds and sleeves to buy, and challenges that earn the coins.
 const KEY = 'batu-seremban-store';
 const SHELVES = { stones: STONE_SETS, backgrounds: BACKGROUNDS, sleeves: SLEEVES };
-
-const CHALLENGE_TEXT = {
-  first: () => 'Clear Buah 1',
-  clean: () => 'Clear a round without tapping too early',
-  buah2: () => 'Clear Buah 2',
-  buah3: () => 'Clear Buah 3',
-  buah4: () => 'Clear Buah 4',
-  caught: (n) => `Pick up and catch ${n} stones`,
-  normal: () => 'Clear a round on Normal',
-  streak: (n) => `Clear ${n} rounds in a row at the same speed`,
-  fast: () => 'Clear a round on Fast',
-  bigStreak: (n) => `Clear ${n} rounds in a row on Normal or on Fast`,
-  timbang: (n) => `Score ${n} in one round of Timbang`,
-  low: (n) => `Pick up and catch ${n} stones with low tosses`,
-  regular: (n) => `Clear ${n} more rounds of Buah 1`,
-  regular2: (n) => `Clear ${n} more rounds of Buah 2`,
-  regular3: (n) => `Clear ${n} more rounds of Buah 3`,
-  regular4: (n) => `Clear ${n} more rounds of Buah 4`,
-};
 
 const $ = (id) => document.getElementById(id);
 function make(tag, className = '', text = '') {
@@ -88,7 +70,7 @@ export function createStore({ scores, timbang, hasCleared, photograph, onUse, on
     if (amount <= 0) return;
     state.claimed[id] += ready(id);
     state.coins += amount;
-    done(`You got ${amount} coins!`, id);
+    done(words.gotCoins(amount), id);
   }
   function use(shelf, id) {
     state.using[shelf] = id;
@@ -100,7 +82,7 @@ export function createStore({ scores, timbang, hasCleared, photograph, onUse, on
     state.coins -= price;
     state.owned[shelf].push(id);
     use(shelf, id);
-    done(`${SHELVES[shelf][id].name} is yours, and in use now.`, id);
+    done(words.bought(words.items[shelf][id]), id);
   }
   function done(text, id) {
     keep();
@@ -137,21 +119,21 @@ export function createStore({ scores, timbang, hasCleared, photograph, onUse, on
     const owned = state.owned[shelf].includes(id);
     const using = state.using[shelf] === id;
     const missing = price - state.coins;
-    const { name } = SHELVES[shelf][id];
+    const name = words.items[shelf][id];
     const button = make('button', 'main');
-    button.textContent = using ? 'In use' : owned ? 'Use' : missing > 0 ? `Need ${missing} more` : 'Buy';
+    button.textContent = using ? words.inUse : owned ? words.use : missing > 0 ? words.needMore(missing) : words.buy;
     button.setAttribute('aria-label', `${button.textContent}: ${name}`);
     button.disabled = using || (!owned && missing > 0);
     button.onclick = () => {
       if (!owned) return buy(shelf, id);
       use(shelf, id);
       keep();
-      $('store-say').textContent = `${name} is in use now.`;
+      $('store-say').textContent = words.nowUsing(name);
       draw(id);
       onChange();
     };
     card.classList.toggle('on', using);
-    card.append(picture(shelf, id), make('h3', '', name), owned ? make('p', 'owned', 'Yours') : coins(price), button);
+    card.append(picture(shelf, id), make('h3', '', name), owned ? make('p', 'owned', words.owned) : coins(price), button);
     return card;
   }
   function challengeRow(id) {
@@ -164,15 +146,15 @@ export function createStore({ scores, timbang, hasCleared, photograph, onUse, on
     const bar = make('progress');
     bar.max = goal;
     bar.value = now;
-    bar.setAttribute('aria-label', 'Progress');
-    about.append(make('h3', '', CHALLENGE_TEXT[id](goal)), bar, make('p', '', `${now} of ${goal}${repeat ? ' · Repeats' : ''}`));
+    bar.setAttribute('aria-label', words.progress);
+    about.append(make('h3', '', words.challenges[id](goal)), bar, make('p', '', `${words.outOf(now, goal)}${repeat ? ` · ${words.repeats}` : ''}`));
     row.append(about);
     if (times > 0) {
       const button = make('button', 'main');
-      button.append('Collect ', coins(times * amount));
+      button.append(`${words.collect} `, coins(times * amount));
       button.onclick = () => claim(id);
       row.append(button);
-    } else row.append(finished ? make('p', 'owned', 'Done') : coins(amount));
+    } else row.append(finished ? make('p', 'owned', words.done) : coins(amount));
     return row;
   }
   const tab = () => document.querySelector('[name=shelf]:checked');
@@ -196,7 +178,7 @@ export function createStore({ scores, timbang, hasCleared, photograph, onUse, on
   }
   function open(shelf = 'stones') {
     document.querySelector(`[name=shelf][value=${shelf}]`).checked = true;
-    $('store-say').textContent = 'Finish challenges to earn coins.';
+    $('store-say').textContent = words.howToEarn;
     draw();
     $('store').showModal();
     $('shelf').scrollTop = 0;

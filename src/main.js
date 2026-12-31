@@ -7,6 +7,7 @@ import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, read
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
+import { language, setLanguage, words } from './text.js';
 
 // Physics is most of the download, so it comes separately: the scene shows while it is still on its way.
 const physicsReady = import('./physics.js').then(async (module) => { await module.initPhysics(); return module; });
@@ -114,16 +115,25 @@ const need = () => C.BUAH[game.buah - 1]?.[game.turn] ?? 0; // stones to pick up
 const isOver = () => ['won', 'lost'].includes(game.phase);
 // Stones the player may still touch on this toss.
 const room = () => need() - game.got - game.queue.length - (game.grab && !game.grab.taken ? 1 : 0);
-const speedText = (speed) => speed[0].toUpperCase() + speed.slice(1);
-const stonesText = (n) => (n === 1 ? '1 stone' : `${n} stones`);
+const speedText = (speed) => words.speeds[speed];
 
-const RULES = ['', 'Pick up two at a time.', 'Pick up one, then three.', 'Pick up all four at once.', 'Back of the hand first, then palm.'];
 const PROMPTS = {
-  scatter: () => (isGuiding() ? guidePrompt() : isTimbang() && game.rival ? `Can you beat ${game.rival.points} on ${speedText(game.rival.speed)}?\nSwipe up to toss all five` : game.buah === 1 ? 'Swipe up to scatter the stones' : `${RULES[game.buah - 1]}\nSwipe up to ${isTimbang() ? 'toss' : 'scatter'}`),
-  scattering: 'Scattering…',
-  choose: 'Tap a stone to be your tossing stone',
-  aim: () => (isTimbang() ? timbangPrompt() : game.buah === 1 ? 'Swipe up to toss. A\u00a0faster swipe goes higher' : `Swipe up to toss, then pick\u00a0up ${stonesText(need())}`),
-  air: () => (isGuiding() ? 'Watch the big ring shrink…' : isTimbang() ? 'Tap when the ring shrinks onto the gold one' : (game.toss.low ? 'Low toss! ' : '') + (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`)),
+  loading: () => words.loading,
+  scatter() {
+    const { rival } = game;
+    const beat = rival && [rival.points, speedText(rival.speed)];
+    if (isGuiding()) return rival ? words.scatterGuideRival(...beat) : words.scatterGuide;
+    if (isTimbang()) return rival ? words.scatterRival(...beat) : words.scatterTimbang;
+    return words.scatterBuah[game.buah - 1] || words.scatter;
+  },
+  scattering: () => words.scattering,
+  choose: () => words.choose,
+  aim: () => (isTimbang() ? timbangPrompt() : game.buah === 1 ? words.aimFirst : words.aim(words.stones(need()))),
+  air() {
+    if (isTimbang()) return game.guide ? words.guideAir : words.timbangAir;
+    const grab = game.buah === 1 ? words.airFirst : words.air(words.stones(need()));
+    return game.toss.low ? `${words.lowToss} ${grab}` : grab;
+  },
 };
 
 function say(text, mood = '') {
@@ -146,13 +156,13 @@ function updateHud() {
   $('pips').toggleAttribute('hidden', isTimbang());
   $('points').hidden = !isTimbang();
   $('points').classList.toggle('goal', !!game.rival || game.guide);
-  $('points').textContent = game.guide ? 'Practice' : game.rival ? `${game.points} / ${game.rival.points}` : game.points;
-  $('points').setAttribute('aria-label', game.guide ? 'Practice turn' : `${game.points} points${game.rival ? `, ${game.rival.points} to beat` : ''}`);
+  $('points').textContent = game.guide ? words.practice : game.rival ? `${game.points} / ${game.rival.points}` : game.points;
+  $('points').setAttribute('aria-label', game.guide ? words.practiceTurn : words.pointsNow(game.points, game.rival?.points));
   for (const input of document.querySelectorAll('[name=buah]')) {
     const n = Number(input.value);
     input.disabled = !canPlay(n);
     input.checked = n === game.buah;
-    input.setAttribute('aria-label', `${levelName(n)}${canPlay(n) ? '' : ', locked'}`);
+    input.setAttribute('aria-label', canPlay(n) ? levelName(n) : words.locked(levelName(n)));
   }
   // Pebbles stand in the groups they are picked up in.
   const groups = C.BUAH[game.buah - 1] ?? [];
@@ -163,28 +173,28 @@ function updateHud() {
     p.classList.toggle('on', i < game.collected);
     if (stone) p.style.setProperty('--stone', stone.mesh.material.color.getStyle());
   });
-  $('pips').setAttribute('aria-label', `${game.collected} of 4 stones collected`);
+  $('pips').setAttribute('aria-label', words.collected(game.collected));
   const { tries, clears, streak, best } = scores[game.scoreSpeed];
-  $('stats-speed').textContent = `${speedText(game.scoreSpeed)} speed`;
+  $('stats-speed').textContent = words.speedTitle(speedText(game.scoreSpeed));
   const over = isOver();
   const timbang = timbangBest[game.scoreSpeed];
-  if (isTimbang()) showStats({ ...(over && { Score: game.points }), Best: timbang, ...(over && game.rival && { 'To beat': game.rival.points }) });
-  else showStats({ Cleared: `${clears} of ${tries}`, Streak: streak, Best: best });
+  if (isTimbang()) showStats({ ...(over && { [words.score]: game.points }), [words.best]: timbang, ...(over && game.rival && { [words.toBeat]: game.rival.points }) });
+  else showStats({ [words.clearedCount]: words.outOf(clears, tries), [words.streak]: streak, [words.best]: best });
   $('stats').hidden = !(isTimbang() ? timbang || (over && game.rival) : tries);
   $('again').hidden = !over;
-  $('again').textContent = game.next ? `Play ${levelName(game.next)}` : 'Play again';
+  $('again').textContent = game.next ? words.play(levelName(game.next)) : words.again;
   $('share').hidden = !canShare();
   $('coins').textContent = store.coins;
   const reward = store.reward();
   $('speed-now').dataset.speed = game.speed;
   $('speed-now').lastElementChild.textContent = speedText(game.speed);
-  $('speed-now').setAttribute('aria-label', `Toss speed: ${speedText(game.speed)}. Tap to change`);
+  $('speed-now').setAttribute('aria-label', words.speedNow(speedText(game.speed)));
   $('back').disabled = !['choose', 'aim'].includes(game.phase); // never in the middle of a toss
   $('store-open').disabled = ['loading', 'scattering', 'air'].includes(game.phase); // no shopping while stones are moving
   $('store-open').classList.toggle('waiting', reward > 0);
-  $('store-open').setAttribute('aria-label', `Store, ${store.coins} coins${reward ? ', reward waiting' : ''}`);
+  $('store-open').setAttribute('aria-label', words.storeCoins(store.coins, reward > 0));
   $('reward').hidden = !over || !reward;
-  $('reward').setAttribute('aria-label', `Collect ${reward} coins`);
+  $('reward').setAttribute('aria-label', words.collectCoins(reward));
   $('reward-coins').textContent = `+${reward}`;
   updateSwipeHint();
 }
@@ -195,8 +205,7 @@ function updateSwipeHint() {
 function setPhase(phase) {
   game.phase = phase;
   document.body.dataset.phase = phase; // style.css shows the title and result card from this
-  const prompt = PROMPTS[phase];
-  if (prompt) say(typeof prompt === 'function' ? prompt() : prompt);
+  if (PROMPTS[phase]) say(PROMPTS[phase]());
   updateHud();
 }
 
@@ -210,7 +219,7 @@ function newRound() {
 }
 function finish(won, text) {
   const score = scores[game.roundSpeed];
-  if (addRound(score, won) && score.best > 1) text += ` New best streak: ${score.best}!`;
+  if (addRound(score, won) && score.best > 1) text += ` ${words.bestStreak(score.best)}`;
   save(SCORES_KEY, JSON.stringify(scores));
   if (won) store.addClear(game.buah);
   if (won && game.buah === unlocked) {
@@ -294,18 +303,18 @@ function grabLanded() {
     stone.slot = game.collected;
     game.got++;
     updateHud();
-    if (foul) loseTurn('You touched another stone');
-    else if (game.got < need()) say(`${need() - game.got} more!`);
-    else say('Got it! Tap to catch when the ring is green');
+    if (foul) loseTurn(words.touched);
+    else if (game.got < need()) say(words.more(need() - game.got));
+    else say(words.gotIt);
   }
 }
 
 function tryCatch() {
-  if (isGuiding() && !isPerfect(game.toss)) return say('Not yet! Wait until the two rings meet');
+  if (isGuiding() && !isPerfect(game.toss)) return say(words.guideNotYet);
   if (!inWindow(game.toss)) {
     game.lock = C.EARLY_LOCK;
     game.early = true;
-    say('Too early! Wait for the green ring');
+    say(words.tooEarly);
     return;
   }
   if (isTimbang()) return catchTimbang();
@@ -321,13 +330,13 @@ function tryCatch() {
     store.add('caught', wanted);
     if (low) {
       store.add('low', wanted);
-      bonus = `Low toss bonus: +${wanted}`;
+      bonus = words.lowBonus(wanted);
     }
   }
   const result = catchResult({ got: game.got, wanted, collected: game.collected });
-  if (result === 'none') finish(false, 'You caught it, but picked up no stone');
-  else if (result === 'few') finish(false, `You caught it, but picked up only ${game.got} of ${wanted}`);
-  else if (result === 'won') finish(true, `Buah ${game.buah} cleared!${bonus && ` ${bonus}.`}`);
+  if (result === 'none') finish(false, words.caughtNone);
+  else if (result === 'few') finish(false, words.caughtFew(game.got, wanted));
+  else if (result === 'won') finish(true, `${words.cleared(game.buah)}${bonus && ` ${bonus}.`}`);
   else {
     game.turn++;
     setPhase('aim');
@@ -339,29 +348,25 @@ function tryCatch() {
 // All five go up and land on the back of the hand, then those go up again and must all land in the palm.
 // The practice turn cannot be lost: the stones slow down, then wait at the landing for the tap.
 const isPerfect = (toss) => timbangCatch(toss, 5) === 5;
-function guidePrompt() {
-  const { rival } = game;
-  return `${rival ? `Can you beat ${rival.points} on ${speedText(rival.speed)}?\nPractise once first.` : 'One practice turn first.'} Swipe\u00a0up\u00a0to\u00a0toss`;
-}
 function guideToss(toss, dt) {
   const before = toss.t;
   toss.t = Math.min(before + dt * (inWindow(toss) ? toss.catchWindow / C.TIMBANG_GUIDE : 1), toss.end);
   const now = (test) => test(toss) && !test({ ...toss, t: before });
-  if (now(isPerfect)) say('Tap now!');
-  else if (now(inWindow)) say('Green means you can catch.\nWait for the rings to meet…');
+  if (now(isPerfect)) say(words.guideNow);
+  else if (now(inWindow)) say(words.guideGreen);
 }
 function endGuide() {
   Object.assign(game, { guide: false, roundSpeed: null }); // the real round may use another speed
   save('knowsTimbang', 'yes');
   setPhase('aim');
-  say('You got it! Every stone is a point.\nNow it counts. Swipe up to toss');
+  say(words.guideDone);
   cheer();
 }
 function timbangPrompt() {
   const held = stones.filter((s) => s.where === 'hand').length;
-  if (!game.back) return 'Swipe up to toss all five';
-  if (game.guide) return 'All 5 on the back of your hand!\nSwipe up again, and catch them all in\u00a0your\u00a0palm';
-  return `${held} on the back of your hand!\nSwipe up, then catch ${held === 1 ? 'it' : `all ${held}`} in\u00a0your\u00a0palm`;
+  if (!game.back) return words.timbangToss;
+  if (game.guide) return words.guideBack;
+  return words.timbangBack(held);
 }
 function catchTimbang() {
   const { flying } = game.toss;
@@ -376,7 +381,7 @@ function catchTimbang() {
   if (missed.length) dropToss(missed);
   game.toss = null;
   if (game.back) return setPhase('aim');
-  if (missed.length) return finishTimbang(`You dropped ${stonesText(missed.length)}`);
+  if (missed.length) return finishTimbang(words.dropped(words.stones(missed.length)));
   if (game.guide) return endGuide();
   game.points += caught;
   // Pick the others up from the floor, ready to toss all five again.
@@ -385,7 +390,7 @@ function catchTimbang() {
   setPhase('aim');
   const justBeaten = beatsRival() && game.points - caught <= game.rival.points;
   if (justBeaten) cheer();
-  say(`+${caught}! ${justBeaten ? `You beat ${game.rival.points}!\n` : ''}${PROMPTS.aim()}`);
+  say(`${words.timbangCaught(caught)} ${justBeaten ? `${words.timbangBeat(game.rival.points)}\n` : ''}${PROMPTS.aim()}`);
 }
 // A Timbang round ends with a miss or by leaving it, so a new best or a beaten friend is what counts as a win.
 function finishTimbang(reason) {
@@ -399,9 +404,9 @@ function finishTimbang(reason) {
   if (game.beaten) history.replaceState(null, '', location.pathname); // so a reload does not ask again
   const won = best || game.beaten;
   let text = reason;
-  if (game.beaten) text += `, but you beat ${game.rival.points} with ${game.points}!`;
-  else if (game.points > game.rival?.points) text += `. To beat ${game.rival.points}, play on ${speedText(game.rival.speed)}`;
-  else if (best) text += `, but ${game.points} is a new best score!`;
+  if (game.beaten) text += words.butBeat(game.rival.points, game.points);
+  else if (game.points > game.rival?.points) text += words.wrongSpeed(game.rival.points, speedText(game.rival.speed));
+  else if (best) text += words.butBest(game.points);
   setPhase(won ? 'won' : 'lost');
   say(text, won ? 'good' : 'bad');
   (won ? cheer : sad)();
@@ -524,7 +529,7 @@ canvas.addEventListener('pointermove', (e) => {
   else {
     // Still dragging after a grab: brushing another stone is a foul.
     const [other] = stonesNear(press.at);
-    if (other?.d < C.TOUCH_RADIUS) loseTurn('You touched another stone');
+    if (other?.d < C.TOUCH_RADIUS) loseTurn(words.touched);
   }
 });
 
@@ -540,7 +545,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (phase !== 'scatter' && phase !== 'aim') return;
   const up = (y - e.clientY) / innerHeight;
   if (up < C.SWIPE_MIN) {
-    say('Swipe up, not just a tap');
+    say(words.notATap);
     return;
   }
   const seconds = Math.max((e.timeStamp - start.time) / 1000, C.SWIPE_MIN_TIME);
@@ -565,7 +570,7 @@ document.addEventListener('visibilitychange', () => {
   if (game.phase !== 'air') return;
   if (!game.resume) saidBefore = $('message').textContent;
   game.resume = C.RESUME_COUNT;
-  say('Get ready, your stone is still in the air');
+  say(words.getReady);
   showCount();
 });
 function showCount() {
@@ -591,7 +596,7 @@ function chooseBuah(n) {
 $('again').addEventListener('click', () => chooseBuah(game.next || game.buah));
 // Leaving a Buah counts for nothing, not even a try. Points already caught in Timbang still count.
 $('back').addEventListener('click', () => {
-  if (isTimbang() && game.points) finishTimbang('You stopped');
+  if (isTimbang() && game.points) finishTimbang(words.stopped);
   else newRound();
 });
 for (const input of document.querySelectorAll('[name=buah]')) {
@@ -600,7 +605,8 @@ for (const input of document.querySelectorAll('[name=buah]')) {
 // Opens the phone's own share menu. Browsers without one copy the text instead.
 $('share').addEventListener('click', async () => {
   const { streak } = scores[game.roundSpeed];
-  const text = isTimbang() ? `I scored ${game.points} in Timbang on ${speedText(game.roundSpeed)} in Batu Seremban! Can you beat it?` : `I cleared Buah ${game.buah} on ${speedText(game.roundSpeed)} in Batu Seremban${streak > 1 ? `, ${streak} wins in a row` : ''}! Can you?`;
+  const speed = speedText(game.roundSpeed);
+  const text = isTimbang() ? words.shareTimbang(game.points, speed) : words.shareBuah(game.buah, speed, streak);
   const home = document.querySelector('[property="og:url"]').content;
   const url = isTimbang() ? beatLink(home, game.roundSpeed, game.points) : home;
   if (navigator.share) {
@@ -613,7 +619,7 @@ $('share').addEventListener('click', async () => {
   let copied = true;
   try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { copied = false; }
   if (!isOver()) return; // already playing again
-  say(copied ? 'Copied! Now paste it to a friend' : 'Sharing does not work in this browser', copied ? 'good' : 'bad');
+  say(copied ? words.copied : words.cannotShare, copied ? 'good' : 'bad');
 });
 $('store-open').addEventListener('click', () => store.open(store.reward() ? 'challenges' : 'stones'));
 $('reward').addEventListener('click', () => store.open('challenges'));
@@ -630,6 +636,20 @@ for (const input of document.querySelectorAll('[name=speed]')) {
 }
 $('speed-now').addEventListener('click', () => {
   chooseSpeed(SPEED_NAMES[(SPEED_NAMES.indexOf(game.speed) + 1) % SPEED_NAMES.length]);
+});
+// The fixed words in index.html. Each comes first inside its element, so what follows it stays.
+function showWords() {
+  document.documentElement.lang = language;
+  for (const node of document.querySelectorAll('[data-text]')) node.firstChild.nodeValue = words[node.dataset.text];
+  for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', words[node.dataset.label]);
+  for (const input of document.querySelectorAll('[name=speed]')) input.nextElementSibling.textContent = speedText(input.value);
+  say(PROMPTS[game.phase]());
+  updateHud();
+}
+// Only on the start board, so no message from a round has to change its language.
+$('language').addEventListener('click', () => {
+  setLanguage(language === 'en' ? 'ms' : 'en');
+  showWords();
 });
 function mute(on) {
   setMuted(on);
@@ -744,7 +764,7 @@ function updateToss(dt) {
   ring.material.opacity = inWindow(t) ? 1 : 0.55;
   if (t.t > t.end + C.LATE_GRACE) {
     const { got } = game;
-    loseTurn(got === need() ? 'You missed the catch' : got ? `Too slow, you picked up ${got} of ${need()}` : 'Too slow, the stone fell');
+    loseTurn(got === need() ? words.missed : got ? words.slowFew(got, need()) : words.slowNone);
   }
 }
 
@@ -777,7 +797,7 @@ function update(dt) {
 
 hand.root.position.copy(HOME);
 update(1); // stones start in the hand
-updateHud();
+showWords();
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);

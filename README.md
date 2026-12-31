@@ -2,7 +2,7 @@
 
 A 3D browser game of **Batu Seremban**, the Malaysian version of five stones. Toss a stone, grab the others from the mat, and catch it before it lands.
 
-**[Play it here](https://suhailazmin.github.io/batu-seremban/)**, on a phone or a computer. There is nothing to install.
+**[Play it here](https://suhailazmin.github.io/batu-seremban/)**, on a phone or a computer, in English or Bahasa Melayu. There is nothing to install.
 
 [![Five stones on a woven mat, with a hand ready to catch](public/preview.jpg)](https://suhailazmin.github.io/batu-seremban/)
 
@@ -60,4 +60,5 @@ npm run dev
 | `src/physics.js` | The scatter simulation and the fairness check |
 | `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |
 | `src/looks.js`, `src/store.js` | Stone sets, backgrounds, sleeves, coins and challenges |
+| `src/text.js` | Every word in the game, in English and Bahasa Melayu |
 | `src/sound.js`, `src/save.js` | Sound effects, vibration and saved progress |

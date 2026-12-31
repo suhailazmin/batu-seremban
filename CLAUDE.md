@@ -43,6 +43,7 @@ so don't start new levels or features unprompted.
 - `src/scene.js`: renderer, lights, floor, stones, store pictures, and a camera that backs up until the play area fits
 - `src/looks.js`: every stone set, background and sleeve the store sells, drawn in code
 - `src/store.js`: coins, challenges and the store window
+- `src/text.js`: every word the player sees, in English and Bahasa Melayu, and which language is in use
 - `src/save.js`: reading and writing browser storage safely
 - `src/hand.js`: the hand (one skin wrapped around tubes at load, with bones inside), the sleeve, finger curl, and the palm slots where held stones sit. Building it must stay quick on slow phones
 - `src/sound.js`: sound effects and phone vibration
@@ -71,7 +72,9 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 
 - Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)
   and simulation limits stay next to the code that uses them.
-- Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js` and a price under the same id.
+- Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js`, a price under the same id, and a name in `src/text.js`.
+- Words go in `src/text.js`, always in both languages; other files use `words.something`. Fixed words in `index.html` carry `data-text` or `data-label` (the English there only shows until the script runs), and must come first inside their element. Malay is often longer, so check a 320px wide screen. The only words outside it are the "did not load" messages in `index.html`.
+- The language follows the phone until the player uses `#language`, which shows only on the start board.
 - Sounds and textures are generated in code. The only asset files are `public/preview.jpg`, the picture chat apps show for a shared link, and `public/apple-touch-icon.png`, the home screen icon (180px, no see-through parts). Keep it that way, and redo both if the logo changes.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Controls look like a carved congkak board (`.board`, `.groove`) with stones in its holes. The start board has the Buah and speed choices; during a round only `#speed-now` changes the speed, and the store is hidden.
@@ -80,7 +83,7 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 
 ## Testing
 
-`npm test` covers the rules, saved data, coins and fair scatters. Add a test when one of those changes.
+`npm test` covers the rules, saved data, coins, fair scatters and that both languages have every word. Add a test when one of those changes.
 It does not cover input, timing on screen or looks. For those, run `npm run dev` and use `window.__game` in the browser console:
 
 - `__game.game.paused = true` stops the clock; `__game.step(seconds)` then advances it by hand

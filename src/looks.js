@@ -2,33 +2,29 @@ import * as THREE from 'three';
 import { STONE_R } from './config.js';
 
 // Everything the store sells. These only change looks: every stone set keeps the same shapes, so play stays fair.
-// Prices are in config.js, under the same ids.
+// Prices are in config.js and names in text.js, under the same ids.
 
 // pattern: shader code that changes diffuseColor. p = place on the stone (about -1 to 1), c = the stone's own colour.
 export const STONE_SETS = {
-  river: { name: 'River pebbles', colors: [0x6f7a80, 0xe9e2d2, 0x8c4a35, 0x3f4a4d, 0xb7a27e], roughness: 0.6 },
+  river: { colors: [0x6f7a80, 0xe9e2d2, 0x8c4a35, 0x3f4a4d, 0xb7a27e], roughness: 0.6 },
   cloth: {
-    name: 'Cloth bags',
     colors: [0xd23a34, 0xefa51f, 0x1f8a63, 0x2f63bd, 0xe56a9a],
     roughness: 0.95,
     pattern: `float n = step(0.0, sin(p.x * 11.0)) + step(0.0, sin(p.y * 11.0)) + step(0.0, sin(p.z * 11.0));
       diffuseColor.rgb = mix(c, vec3(0.95), n * 0.2);`,
   },
   marble: {
-    name: 'Glass marbles',
     colors: [0x1c8fc9, 0xf2efe6, 0xe2532f, 0x35a853, 0xf4c431],
     roughness: 0.12,
     pattern: `float s = sin(p.x * 5.0 + sin(p.y * 4.0) * 2.0 + p.z * 3.0);
       diffuseColor.rgb = mix(c * 0.75, vec3(1.0), smoothstep(0.45, 0.95, s) * 0.85);`,
   },
   kuih: {
-    name: 'Kuih lapis',
     colors: [0xe8457c, 0x3fa65a, 0xf08a24, 0x9a5fd0, 0x35a7a7],
     roughness: 0.45,
     pattern: `diffuseColor.rgb = mix(c, vec3(1.0, 0.86, 0.7), smoothstep(-0.12, 0.12, sin(p.y * 12.0 + 0.6)) * 0.85);`,
   },
   gold: {
-    name: 'Songket gold',
     colors: [0xf0b323, 0xfbe29a, 0xd98a4e, 0xb8862b, 0xf5cf5f],
     roughness: 0.28,
     metalness: 0.3,
@@ -55,34 +51,34 @@ export function stoneMaterial(set, i) {
 // sky: also the haze far away. mat: keep it a mid tone, so every stone set and the yellow glow stand out on it.
 export const BACKGROUNDS = {
   kampung: {
-    name: 'Kampung house', sky: 0xe8d3ac, sun: [0xfff0d0, 2.4], ambient: [0xfff4dc, 0x9a7450, 1.7],
+    sky: 0xe8d3ac, sun: [0xfff0d0, 2.4], ambient: [0xfff4dc, 0x9a7450, 1.7],
     mat: { field: '#8a4a72', band: '#12343b', shoot: '#f2b632', heart: '#c43d5c' }, floor: planks(['#c08a52', '#b9824b', '#c7935c', '#b57d47'], '#6b3f1d'),
   },
   beach: {
-    name: 'Beach', sky: 0xa9dcea, sun: [0xfff6e0, 2.6], ambient: [0xe6f7ff, 0xc9a878, 1.7],
+    sky: 0xa9dcea, sun: [0xfff6e0, 2.6], ambient: [0xe6f7ff, 0xc9a878, 1.7],
     mat: { field: '#4b5590', band: '#0f4a5c', shoot: '#ffd36b', heart: '#ff7d5c' }, floor: sand,
   },
   padang: {
-    name: 'Grass field', sky: 0xcfe8c4, sun: [0xfff3c8, 2.5], ambient: [0xf2ffe0, 0x4f7a3a, 1.6],
+    sky: 0xcfe8c4, sun: [0xfff3c8, 2.5], ambient: [0xf2ffe0, 0x4f7a3a, 1.6],
     mat: { field: '#7d3f6e', band: '#4a1f3d', shoot: '#ffcf4a', heart: '#f07a3c' }, floor: grass,
   },
   tiles: {
-    name: 'Peranakan tiles', sky: 0xdfeeea, sun: [0xfff6ea, 2.2], ambient: [0xffffff, 0x9fb5b0, 1.6],
+    sky: 0xdfeeea, sun: [0xfff6ea, 2.2], ambient: [0xffffff, 0x9fb5b0, 1.6],
     mat: { field: '#6a4a86', band: '#3a2358', shoot: '#f7c948', heart: '#e0527a' }, floor: tiles,
   },
   night: {
-    name: 'Lantern night', sky: 0x17203f, sun: [0xffc27a, 2.5], ambient: [0x8fa4e8, 0x3a2c4a, 1.5],
+    sky: 0x17203f, sun: [0xffc27a, 2.5], ambient: [0x8fa4e8, 0x3a2c4a, 1.5],
     mat: { field: '#3d6b8c', band: '#2a1636', shoot: '#ffb84a', heart: '#ff6f5e' }, floor: planks(['#5a5480', '#544e78', '#625c8a', '#4e4871'], '#2a2547'),
   },
 };
 
 // The cloth of the sleeve. cuff: the colours of its woven end.
 export const SLEEVES = {
-  hibiscus: { name: 'Hibiscus batik', cloth: hibiscus, cuff: { field: '#6b1f3d', shoot: '#f2b63c', heart: '#d63a5e' } },
-  pelikat: { name: 'Pelikat checks', cloth: pelikat, cuff: { field: '#7c2236', shoot: '#f4e6c8', heart: '#1f5a45' } },
-  awan: { name: 'Awan larat', cloth: awan, cuff: { field: '#6b2450', shoot: '#f6e7c6', heart: '#d98a2b' } },
-  wau: { name: 'Wau kites', cloth: wau, cuff: { field: '#b52a3c', shoot: '#ffc94d', heart: '#2b3b86' } },
-  songket: { name: 'Royal songket', cloth: songket, cuff: { field: '#3d0a20', shoot: '#f5c24a', heart: '#8f1c3c' }, roughness: 0.45, metalness: 0.25 },
+  hibiscus: { cloth: hibiscus, cuff: { field: '#6b1f3d', shoot: '#f2b63c', heart: '#d63a5e' } },
+  pelikat: { cloth: pelikat, cuff: { field: '#7c2236', shoot: '#f4e6c8', heart: '#1f5a45' } },
+  awan: { cloth: awan, cuff: { field: '#6b2450', shoot: '#f6e7c6', heart: '#d98a2b' } },
+  wau: { cloth: wau, cuff: { field: '#b52a3c', shoot: '#ffc94d', heart: '#2b3b86' } },
+  songket: { cloth: songket, cuff: { field: '#3d0a20', shoot: '#f5c24a', heart: '#8f1c3c' }, roughness: 0.45, metalness: 0.25 },
 };
 
 // ---------- Floors: each draws one 1024px square that repeats without visible edges ----------

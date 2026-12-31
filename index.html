@@ -53,12 +53,14 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg>
         <span class="coins"><i class="coin"></i><span id="coins">0</span></span>
       </button>
+      <!-- On the start board only. -->
+      <button id="language" aria-label="English / Bahasa Melayu"><span lang="en">EN</span><span lang="ms">BM</span></button>
       <!-- While playing, one small button steps through the speeds. -->
       <button id="speed-now">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6 6-6 6" /><path d="M9 6l6 6-6 6" /><path d="M15 6l6 6-6 6" /></svg>
         <span></span>
       </button>
-      <button id="mute" aria-label="Mute sound and vibration" aria-pressed="false">
+      <button id="mute" data-label="mute" aria-label="Mute sound and vibration" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
           <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
@@ -66,7 +68,7 @@
         </svg>
       </button>
       <!-- Leaves a round, between tosses. It hangs under the row, which is full on narrow phones. -->
-      <button id="back" aria-label="Leave this round" disabled>
+      <button id="back" data-label="leave" aria-label="Leave this round" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.5M11 5l-7 7 7 7" /></svg>
       </button>
     </header>
@@ -74,10 +76,10 @@
     <div id="title">
       <div id="brand">
         <h1 aria-label="Batu Seremban"><svg viewBox="0 0 605 254" aria-hidden="true"><use href="#logo" /></svg></h1>
-        <p>Malaysian five stones</p>
+        <p data-text="tagline">Malaysian five stones</p>
       </div>
       <div id="menu" class="board">
-        <fieldset id="buah" aria-label="Choose a Buah">
+        <fieldset id="buah" data-label="chooseBuah" aria-label="Choose a Buah">
           <b aria-hidden="true">Buah</b>
           <label><input type="radio" name="buah" value="1" checked /><span>1</span></label>
           <label><input type="radio" name="buah" value="2" disabled /><span>2<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
@@ -85,7 +87,7 @@
           <label><input type="radio" name="buah" value="4" disabled /><span>4<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
           <label class="timbang"><input type="radio" name="buah" value="5" disabled /><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Timbang</span></label>
         </fieldset>
-        <fieldset id="speeds" class="groove" aria-label="Toss speed">
+        <fieldset id="speeds" class="groove" data-label="chooseSpeed" aria-label="Toss speed">
           <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
           <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
           <label><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
@@ -112,9 +114,9 @@
       </div>
       <div id="next">
         <button id="again" class="main" hidden>Play again</button>
-        <button id="share" aria-label="Share" hidden>
+        <button id="share" data-label="share" aria-label="Share" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M7 11H5v10h14V11h-2" /></svg>
-          <span>Share</span>
+          <span data-text="share">Share</span>
         </button>
         <button id="reward" hidden><span class="coins"><i class="coin"></i><span id="reward-coins"></span></span></button>
       </div>
@@ -122,17 +124,17 @@
     <dialog id="store" aria-labelledby="store-name">
       <div>
         <div id="store-top">
-          <h2 id="store-name">Store</h2>
+          <h2 id="store-name" data-text="store">Store</h2>
           <span id="store-coins"></span>
-          <button id="store-close" aria-label="Close store">
+          <button id="store-close" data-label="closeStore" aria-label="Close store">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <fieldset class="groove" aria-label="Shelves">
-          <label><input type="radio" name="shelf" value="stones" checked /><span>Stones</span></label>
-          <label><input type="radio" name="shelf" value="backgrounds" /><span>Backgrounds</span></label>
-          <label><input type="radio" name="shelf" value="sleeves" /><span>Sleeves</span></label>
-          <label><input type="radio" name="shelf" value="challenges" /><span>Challenges<b id="store-waiting"></b></span></label>
+        <fieldset class="groove" data-label="shelves" aria-label="Shelves">
+          <label><input type="radio" name="shelf" value="stones" checked /><span data-text="stonesShelf">Stones</span></label>
+          <label><input type="radio" name="shelf" value="backgrounds" /><span data-text="backgroundsShelf">Backgrounds</span></label>
+          <label><input type="radio" name="shelf" value="sleeves" /><span data-text="sleevesShelf">Sleeves</span></label>
+          <label><input type="radio" name="shelf" value="challenges" /><span data-text="challengesShelf">Challenges<b id="store-waiting"></b></span></label>
         </fieldset>
         <p id="store-say" aria-live="polite"></p>
         <ul id="shelf"></ul>
@@ -146,9 +148,16 @@
         message.className = 'bad';
         // Browsers word a failed download differently, but all use one of these words.
         const lost = e.target instanceof HTMLElement || /fetch|import|load/i.test(e.reason || e.message);
-        message.textContent = lost
-          ? 'The game did not load. Check your internet, then reload the page'
-          : 'The game could not start here. Try opening it in Chrome or Safari';
+        let language = navigator.language;
+        try { language = localStorage.language || language; } catch { /* storage blocked */ }
+        // text.js may be what is missing, so these words are here.
+        message.textContent = /^ms\b/i.test(language)
+          ? lost
+            ? 'Permainan tidak dapat dimuatkan. Semak internet, kemudian muat semula halaman ini'
+            : 'Permainan tidak dapat dimulakan di sini. Cuba buka dalam Chrome atau Safari'
+          : lost
+            ? 'The game did not load. Check your internet, then reload the page'
+            : 'The game could not start here. Try opening it in Chrome or Safari';
       }
       addEventListener('error', cannotStart, true);
       addEventListener('unhandledrejection', cannotStart);
