@@ -61,4 +61,4 @@ npm run dev
 | `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |
 | `src/looks.js`, `src/store.js` | Stone sets, backgrounds, sleeves, coins and challenges |
 | `src/text.js` | Every word in the game, in English and Bahasa Melayu |
-| `src/sound.js`, `src/save.js` | Sound effects, vibration and saved progress |
+| `src/sound.js`, `src/ambience.js`, `src/save.js` | Sound effects, background sounds, vibration and saved progress |

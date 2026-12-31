@@ -47,6 +47,7 @@ so don't start new levels or features unprompted.
 - `src/save.js`: reading and writing browser storage safely
 - `src/hand.js`: the hand (one skin wrapped around tubes at load, with bones inside), the sleeve, finger curl, and the palm slots where held stones sit. Building it must stay quick on slow phones
 - `src/sound.js`: sound effects and phone vibration
+- `src/ambience.js`: the quiet looping sound of each background
 - `index.html`, `src/style.css`: HUD markup and styling. The logo is drawn as SVG at the top of `index.html` (`#logo`, and `#flower` alone)
 
 **Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`
@@ -72,7 +73,7 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 
 - Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)
   and simulation limits stay next to the code that uses them.
-- Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js`, a price under the same id, and a name in `src/text.js`.
+- Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js`, a price under the same id, and a name in `src/text.js`. A new background also needs a sound in `src/ambience.js`, with nothing in it like the "time to catch" ding.
 - Words go in `src/text.js`, always in both languages; other files use `words.something`. Fixed words in `index.html` carry `data-text` or `data-label` (the English there only shows until the script runs), and must come first inside their element. Malay is often longer, so check a 320px wide screen. The only words outside it are the "did not load" messages in `index.html`.
 - The language follows the phone until the player uses `#language`, which shows only on the start board.
 - Sounds and textures are generated in code. The only asset files are `public/preview.jpg`, the picture chat apps show for a shared link, and `public/apple-touch-icon.png`, the home screen icon (180px, no see-through parts). Keep it that way, and redo both if the logo changes.

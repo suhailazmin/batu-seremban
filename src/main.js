@@ -5,7 +5,7 @@ import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
 import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, readScores, readTimbang, readUnlocked, slowest, SPEED_NAMES, timbangCatch } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
-import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
+import { buzz, cheer, clack, ding, prepareAmbience, sad, setAmbience, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
 import { language, setLanguage, words } from './text.js';
 
@@ -61,7 +61,10 @@ const store = createStore({
     else photoOfBackground(id, picture);
   },
   onUse(shelf, id) {
-    if (shelf === 'backgrounds') return setBackground(id);
+    if (shelf === 'backgrounds') {
+      setAmbience(id);
+      return setBackground(id);
+    }
     if (shelf === 'sleeves') return hand.setSleeve(id);
     stones.forEach(({ mesh }, i) => {
       mesh.material.dispose();
@@ -811,6 +814,7 @@ renderer.setAnimationLoop((now) => {
 const physics = await physicsReady;
 throws = physics.createThrows(stones.map((s) => s.hull));
 newRound();
+prepareAmbience();
 
 // Only while developing: lets us pause and step the game to test it.
 if (import.meta.env.DEV) {

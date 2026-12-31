@@ -1,3 +1,5 @@
+import { createAmbience, LOOP } from './ambience.js';
+
 // Small sounds made in code, so no audio files are needed.
 let ctx;
 let master; // every sound goes through here, so muting is instant
@@ -12,10 +14,52 @@ export function unlockSound() {
     master = ctx.createGain();
     master.connect(ctx.destination);
     setMuted(muted);
+    playAmbience();
+    // Silent while the player is in another app, or the phone is locked.
+    document.addEventListener('visibilitychange', () => {
+      (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => { /* not allowed yet: the next tap tries again */ });
+    });
   }
   // iPhones say 'interrupted', not 'suspended', after a phone call or a locked screen.
   if (ctx.state !== 'running') ctx.resume().catch(() => { /* not allowed yet: the next tap tries again */ });
 }
+
+// ---------- The quiet sound of the background ----------
+const FADE = 1.2; // seconds to change from one to the next
+const AMBIENCE_VOLUME = 2; // of all of them. Keep it well under the other sounds
+let place; // the background in use
+let made; // { place, buffer }: the last one worked out
+let playing; // { place, gain, source }
+export function setAmbience(id) {
+  place = id;
+  if (ctx) playAmbience(); // browsers allow no sound before the first tap, and unlockSound() starts it then
+}
+function makeAmbience(id) {
+  if (made?.place !== id) made = { place: id, buffer: createAmbience(id).catch(() => null) }; // the game is fine without it
+  return made.buffer;
+}
+// Works it out ahead, so the first tap does not have to wait for it.
+export const prepareAmbience = () => { makeAmbience(place); };
+async function playAmbience() {
+  const wanted = place;
+  if (!wanted || playing?.place === wanted) return;
+  const buffer = await makeAmbience(wanted);
+  if (!buffer || wanted !== place || playing?.place === wanted) return; // changed again in the meantime
+  const now = ctx.currentTime;
+  if (playing) {
+    playing.gain.gain.setTargetAtTime(0, now, FADE / 4);
+    playing.source.stop(now + FADE * 2);
+  }
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  Object.assign(source, { buffer, loop: true, loopStart: LOOP.start, loopEnd: LOOP.end });
+  gain.gain.value = 0;
+  gain.gain.setTargetAtTime(AMBIENCE_VOLUME, now, FADE / 4); // can be cut short by the next one without a jump
+  source.connect(gain).connect(master);
+  source.start(now, LOOP.start);
+  playing = { place: wanted, gain, source };
+}
+
 // Shakes the phone. iPhones and computers cannot, so nothing happens there. Muting stops this too.
 export const buzz = (pattern) => { if (!muted) navigator.vibrate?.(pattern); };
 function tone(freq, length, volume, type = 'sine', delay = 0) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { BUAH, CHALLENGES, PRICES } from '../src/config.js';
+import { AMBIENCE } from '../src/ambience.js';
 import { BACKGROUNDS, SLEEVES, STONE_SETS } from '../src/looks.js';
 import { readScores, readTimbang } from '../src/rules.js';
 import { load, loadJson, save } from '../src/save.js';
@@ -24,6 +25,7 @@ test('everything for sale has a look and a price, and each shelf has a free item
   assert.deepEqual(Object.keys(PRICES.stones).sort(), Object.keys(STONE_SETS).sort());
   assert.deepEqual(Object.keys(PRICES.backgrounds).sort(), Object.keys(BACKGROUNDS).sort());
   assert.deepEqual(Object.keys(PRICES.sleeves).sort(), Object.keys(SLEEVES).sort());
+  assert.deepEqual(Object.keys(AMBIENCE).sort(), Object.keys(BACKGROUNDS).sort(), 'each background has its own sound');
   for (const shelf of Object.values(PRICES)) assert.ok(Object.values(shelf).includes(0));
 });
 
