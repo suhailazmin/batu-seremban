@@ -61,7 +61,7 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 - Gameplay "feel" numbers go in `src/config.js`, not in the other files. Looks (colours, finger poses, sounds)
   and simulation limits stay next to the code that uses them.
 - Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js` and a price under the same id.
-- Sounds and textures are generated in code. The only asset file is `public/preview.jpg`, the picture chat apps show for a shared link; keep it that way.
+- Sounds and textures are generated in code. The only asset files are `public/preview.jpg`, the picture chat apps show for a shared link, and `public/apple-touch-icon.png`, the home screen icon (180px, no see-through parts). Keep it that way, and redo both if the logo changes.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Controls look like a carved congkak board (`.board`, `.groove`) with stones in its holes. The start board has the Buah and speed choices; during a round only `#speed-now` changes the speed, and the store is hidden.
 - Input uses pointer events, so touch and mouse share one path. Don't add separate handlers. Every finger is followed on its own in `presses`, so two thumbs work.
