@@ -76,6 +76,15 @@ export const BACKGROUNDS = {
   },
 };
 
+// The cloth of the sleeve. cuff: the colours of its woven end.
+export const SLEEVES = {
+  hibiscus: { name: 'Hibiscus batik', cloth: hibiscus, cuff: { field: '#6b1f3d', shoot: '#f2b63c', heart: '#d63a5e' } },
+  pelikat: { name: 'Pelikat checks', cloth: pelikat, cuff: { field: '#7c2236', shoot: '#f4e6c8', heart: '#1f5a45' } },
+  awan: { name: 'Awan larat', cloth: awan, cuff: { field: '#6b2450', shoot: '#f6e7c6', heart: '#d98a2b' } },
+  wau: { name: 'Wau kites', cloth: wau, cuff: { field: '#b52a3c', shoot: '#ffc94d', heart: '#2b3b86' } },
+  songket: { name: 'Royal songket', cloth: songket, cuff: { field: '#3d0a20', shoot: '#f5c24a', heart: '#8f1c3c' }, roughness: 0.45, metalness: 0.25 },
+};
+
 // ---------- Floors: each draws one 1024px square that repeats without visible edges ----------
 const SIZE = 1024;
 const any = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -230,11 +239,160 @@ export function drawMat(background) {
   return c;
 }
 
-// The batik cloth of the sleeve: hibiscus and leaves, with fine wax dots between them. One square that repeats.
-export function drawBatik() {
+// ---------- Sleeves: each draws one square that repeats without visible edges ----------
+export function drawSleeve(id) {
   const c = document.createElement('canvas');
   c.width = c.height = SIZE;
-  const g = c.getContext('2d', CPU);
+  SLEEVES[id].cloth(c.getContext('2d', CPU));
+  return c;
+}
+
+// Checks, like the kain pelikat many men wear at home.
+function pelikat(g) {
+  g.fillStyle = '#2a7a5c';
+  g.fillRect(0, 0, SIZE, SIZE);
+  // [start, width, colour] in every 256px, the same across and along. See-through, so crossings are stronger.
+  const stripes = [[0, 104, 'rgba(124,34,54,0.62)'], [46, 12, 'rgba(250,236,205,0.75)'], [140, 8, 'rgba(250,236,205,0.8)'], [160, 40, 'rgba(12,30,40,0.45)'], [212, 8, 'rgba(242,182,60,0.85)']];
+  for (let at = 0; at < SIZE; at += 256) {
+    for (const [start, width, color] of stripes) {
+      g.fillStyle = color;
+      g.fillRect(at + start, 0, width, SIZE);
+      g.fillRect(0, at + start, SIZE, width);
+    }
+  }
+}
+
+// Awan larat, the trailing clouds of Malay wood carving: a wavy stem with curls and leaves.
+function awan(g) {
+  const [plum, amber] = ['#6b2450', '#d98a2b'];
+  g.fillStyle = '#f6e7c6';
+  g.fillRect(0, 0, SIZE, SIZE);
+  g.lineCap = 'round';
+  const curl = (color) => {
+    g.strokeStyle = color;
+    for (let k = 0; k < 40; k++) {
+      // Thinner and tighter towards the middle.
+      const point = (i) => { const [turn, r] = [i * 0.24, 92 * (1 - i / 46)]; return [92 - r * Math.cos(turn), -r * Math.sin(turn)]; };
+      g.lineWidth = 36 - k * 0.5;
+      g.beginPath();
+      g.moveTo(...point(k));
+      g.lineTo(...point(k + 1));
+      g.stroke();
+    }
+  };
+  const leaf = (turn, color) => {
+    g.save();
+    g.rotate(turn);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.bezierCurveTo(50, -46, 96, -30, 128, 10);
+    g.bezierCurveTo(84, 26, 40, 30, 0, 0);
+    g.fill();
+    g.restore();
+  };
+  for (const [row, shift] of [[128, 0], [384, 256], [640, 0], [896, 256]]) {
+    const height = (x) => row + 40 * Math.sin(((x + shift) / 512) * Math.PI * 2);
+    g.strokeStyle = plum;
+    g.lineWidth = 26;
+    g.beginPath();
+    for (let x = -32; x <= SIZE + 32; x += 16) g.lineTo(x, height(x));
+    g.stroke();
+    for (let i = 0; i < 4; i++) {
+      const x = 256 * i + 64;
+      const up = (i + shift / 256) % 2 ? 1 : -1;
+      wrapped(g, x, height(x), 220, (px, py) => {
+        g.save();
+        g.translate(px, py);
+        g.scale(1, up);
+        leaf(2.5, amber);
+        leaf(-0.5, amber);
+        curl(plum);
+        g.fillStyle = amber;
+        g.beginPath();
+        g.arc(92, 0, 20, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      });
+    }
+  }
+}
+
+// Wau bulan, the moon kite: wide wings above, and a crescent moon below.
+function wau(g) {
+  const [night, cream, gold, red, green] = ['#2b3b86', '#fff1d0', '#ffc94d', '#e0394a', '#2f9e7c'];
+  g.fillStyle = night;
+  g.fillRect(0, 0, SIZE, SIZE);
+  const shape = (fill, draw, line = 8) => {
+    g.beginPath();
+    draw();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = cream;
+    g.lineWidth = line;
+    g.lineJoin = 'round';
+    g.stroke();
+  };
+  const dot = (x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  const kite = (wing, moon) => {
+    // The spine first, so the wings and the moon lie on it.
+    g.strokeStyle = cream;
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(0, -150);
+    g.lineTo(0, 130);
+    g.stroke();
+    shape(moon, () => { g.moveTo(-118, 32); g.bezierCurveTo(-120, 200, 120, 200, 118, 32); g.bezierCurveTo(84, 122, -84, 122, -118, 32); });
+    shape(wing, () => { g.moveTo(-196, -78); g.quadraticCurveTo(0, -170, 196, -78); g.quadraticCurveTo(110, 8, 0, 12); g.quadraticCurveTo(-110, 8, -196, -78); });
+    for (const side of [-1, 1]) {
+      shape(moon, () => { g.moveTo(side * 24, -64); g.quadraticCurveTo(side * 84, -116, side * 142, -76); g.quadraticCurveTo(side * 84, -28, side * 24, -64); }, 5);
+      dot(side * 82, -72, 11, cream);
+      dot(side * 62, 118, 8, cream);
+    }
+    dot(0, -62, 16, cream);
+    dot(0, 134, 10, cream);
+  };
+  for (let y = 64; y < SIZE; y += 128) for (let x = 64; x < SIZE; x += 128) dot(x, y, 7, '#8fa0e6');
+  // The bottom of the picture is at the hand, so the kites are drawn upside down to fly towards it. 512 is the middle of the sleeve.
+  for (const [x, y, turn, ...colors] of [[512, 250, 0.22, red, gold], [0, 250, -0.2, gold, green], [512, 762, -0.24, gold, red], [0, 762, 0.2, green, gold]]) {
+    wrapped(g, x, y, 230, (px, py) => {
+      g.save();
+      g.translate(px, py);
+      g.rotate(Math.PI + turn);
+      g.scale(1.1, 1.1);
+      kite(...colors);
+      g.restore();
+    });
+  }
+}
+
+// Songket: gold thread woven into dark silk, so its flowers are made of little steps.
+function songket(g) {
+  const cell = 16;
+  g.fillStyle = '#5c0f2c';
+  g.fillRect(0, 0, SIZE, SIZE);
+  for (let row = 0; row < SIZE / cell; row++) {
+    for (let col = 0; col < SIZE / cell; col++) {
+      // Steps from the middle of the nearest flower. Every other row of flowers is moved half way along.
+      const line = Math.floor(row / 16);
+      const x = Math.abs(((col + (line % 2) * 8) % 16) - 8);
+      const y = Math.abs((row % 16) - 8);
+      const far = x + y;
+      const frame = far === 8;
+      const petals = far <= 6 && far >= 2 && (x === y || x === 0 || y === 0 || far === 4);
+      const star = far >= 14;
+      if (!frame && !petals && far !== 0 && !star) continue;
+      g.fillStyle = frame ? '#d99a2b' : far === 0 ? '#fff0b8' : '#f5c24a';
+      g.fillRect(col * cell + 1, row * cell + 1, cell - 2, cell - 2);
+    }
+  }
+  // Fine threads across the cloth.
+  g.fillStyle = 'rgba(30,2,14,0.22)';
+  for (let y = 0; y < SIZE; y += 8) g.fillRect(0, y, SIZE, 2);
+}
+
+// Batik: hibiscus and leaves, with fine wax dots between them.
+function hibiscus(g) {
   const [cream, gold, rose, blush, leaf] = ['#fbeccb', '#f2b63c', '#d63a5e', '#f58a7c', '#3fa08c'];
   g.fillStyle = '#12505a';
   g.fillRect(0, 0, SIZE, SIZE);
@@ -287,19 +445,19 @@ export function drawBatik() {
   for (const [x, y, turn] of big) for (const more of [0.62, 2.72, 4.8]) at(x, y, turn + more, 1, spray);
   for (const [x, y, turn, ...colors] of big) at(x, y, turn, 1.12, () => flower(...colors));
   for (const [x, y, turn, ...colors] of small) at(x, y, turn, 0.72, () => flower(...colors));
-  return c;
 }
 
 // The woven end of the sleeve: gold bamboo shoots, like the edge of the mat.
-export function drawCuff() {
+export function drawCuff(id) {
+  const { field, shoot, heart } = SLEEVES[id].cuff;
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 256;
   const g = c.getContext('2d', CPU);
   const block = (y, h, color) => { g.fillStyle = color; g.fillRect(0, y, 128, h); };
-  block(0, 256, '#6b1f3d');
-  for (const y of [14, 222]) block(y, 18, '#f2b63c');
-  for (const [inset, color] of [[0, '#f2b63c'], [26, '#d63a5e']]) {
+  block(0, 256, field);
+  for (const y of [14, 222]) block(y, 18, shoot);
+  for (const [inset, color] of [[0, shoot], [26, heart]]) {
     g.fillStyle = color;
     g.beginPath();
     g.moveTo(4 + inset, 208 - inset / 3);

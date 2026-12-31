@@ -61,7 +61,10 @@ header button svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-
 #mute svg { display: block; width: 100%; height: 100%; }
 #mute .speaker { fill: currentColor; }
 #mute[aria-pressed="true"] .waves, #mute[aria-pressed="false"] .cross { display: none; }
-body:is(:not([data-phase]), [data-phase="scatter"]) :is(#level, #speed-now) { display: none; }
+#back { position: absolute; left: var(--edge-left); top: 68px; width: 46px; padding: 10px 11px 13px; transition: opacity 0.2s; }
+#back svg { display: block; width: 100%; height: 100%; stroke-width: 3; }
+#back:disabled { opacity: 0.35; pointer-events: none; } /* so a tap to catch goes through it */
+body:is(:not([data-phase]), [data-phase="scatter"]) :is(#level, #speed-now), body:is(:not([data-phase]), [data-phase="scatter"], [data-phase="won"], [data-phase="lost"]) #back { display: none; }
 body:is([data-phase="scattering"], [data-phase="choose"], [data-phase="aim"], [data-phase="air"]) #store-open { display: none; }
 body:is([data-phase="won"], [data-phase="lost"]) #speed-now { display: none; }
 body:is([data-phase="won"], [data-phase="lost"]) #store-open { margin-left: auto; }
@@ -144,7 +147,7 @@ body:is([data-phase="scattering"], [data-phase="choose"], [data-phase="aim"], [d
 #store-coins { font-size: 19px; }
 #store-close { width: 44px; height: 44px; padding: 11px; border: 0; border-radius: 50%; background: var(--tan); }
 #store-close svg { display: block; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
-#store .groove { background: var(--tan); box-shadow: inset 0 2px 3px #47152b2e; }
+#store .groove { grid-template-columns: repeat(4, auto); background: var(--tan); box-shadow: inset 0 2px 3px #47152b2e; }
 #store .groove span { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 0 6px; color: var(--plum); }
 #store .groove input:checked + span { box-shadow: 0 2px 3px #47152b4d; }
 #store-waiting:not(:empty) { min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--rose); color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
@@ -186,6 +189,11 @@ progress::-moz-progress-bar { background: var(--rose); border-radius: 99px; }
   #swipe .finger, #pips i.on, #reward, #store, #bloom, #count span, body[data-phase] footer { animation: none !important; }
   #title { transition: none; }
 }
+/* Phones: four shelves side by side need smaller words, and the count sits on the corner. */
+@media (max-width: 479px) {
+  #store .groove span { position: relative; padding: 0 4px; font-size: 14px; }
+  #store-waiting:not(:empty) { position: absolute; top: -5px; right: 2px; }
+}
 /* Narrow phones. */
 @media (max-width: 379px) {
   #level { gap: 7px; padding: 0 12px 0 14px; }
@@ -198,6 +206,7 @@ progress::-moz-progress-bar { background: var(--rose); border-radius: 99px; }
   :is([data-phase="won"], [data-phase="lost"]) #store-open svg { display: none; }
 }
 @media (max-width: 339px) {
+  #store .groove span { padding: 0 2px; font-size: 13px; }
   #menu { padding-inline: 12px; }
   #buah { gap: 4px; }
   header { gap: 6px; }

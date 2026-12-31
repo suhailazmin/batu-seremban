@@ -82,6 +82,7 @@ export const MISS = { forward: 0.8, spin: { x: -3, y: 0, z: 1 } };
 export const PRICES = {
   stones: { river: 0, cloth: 60, marble: 120, kuih: 160, gold: 300 },
   backgrounds: { kampung: 0, beach: 80, padang: 120, tiles: 180, night: 250 },
+  sleeves: { hibiscus: 0, pelikat: 100, awan: 180, wau: 240, songket: 400 },
 };
 // repeat: can be finished again and again, so nobody runs out of ways to earn.
 export const CHALLENGES = {

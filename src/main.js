@@ -14,7 +14,7 @@ const physicsReady = import('./physics.js').then(async (module) => { await modul
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const canvas = $('game');
-const { renderer, scene, camera, setBackground, photoOfStones, photoOfBackground } = createScene(canvas);
+const { renderer, scene, camera, setBackground, photoOfStones, photoOfBackground, photoOfHand } = createScene(canvas);
 
 const stones = [0, 1, 2, 3, 4].map((i) => ({ ...createStone(i), glow: createGlow(), where: 'hand', slot: i }));
 stones.forEach((s) => scene.add(s.mesh, s.glow));
@@ -56,10 +56,12 @@ const store = createStore({
   hasCleared: (n) => unlocked > n,
   photograph(shelf, id, picture) {
     if (shelf === 'stones') photoOfStones(id, picture, stones.map((s) => s.mesh.geometry));
+    else if (shelf === 'sleeves') hand.tryOn(id, () => photoOfHand(hand.root, picture));
     else photoOfBackground(id, picture);
   },
   onUse(shelf, id) {
     if (shelf === 'backgrounds') return setBackground(id);
+    if (shelf === 'sleeves') return hand.setSleeve(id);
     stones.forEach(({ mesh }, i) => {
       mesh.material.dispose();
       mesh.material = stoneMaterial(id, i);
@@ -177,6 +179,7 @@ function updateHud() {
   $('speed-now').dataset.speed = game.speed;
   $('speed-now').lastElementChild.textContent = speedText(game.speed);
   $('speed-now').setAttribute('aria-label', `Toss speed: ${speedText(game.speed)}. Tap to change`);
+  $('back').disabled = !['choose', 'aim'].includes(game.phase); // never in the middle of a toss
   $('store-open').disabled = ['loading', 'scattering', 'air'].includes(game.phase); // no shopping while stones are moving
   $('store-open').classList.toggle('waiting', reward > 0);
   $('store-open').setAttribute('aria-label', `Store, ${store.coins} coins${reward ? ', reward waiting' : ''}`);
@@ -384,7 +387,7 @@ function catchTimbang() {
   if (justBeaten) cheer();
   say(`+${caught}! ${justBeaten ? `You beat ${game.rival.points}!\n` : ''}${PROMPTS.aim()}`);
 }
-// A Timbang round only ever ends with a miss, so a new best or a beaten friend is what counts as a win.
+// A Timbang round ends with a miss or by leaving it, so a new best or a beaten friend is what counts as a win.
 function finishTimbang(reason) {
   const best = game.points > timbangBest[game.roundSpeed];
   if (best) {
@@ -586,6 +589,11 @@ function chooseBuah(n) {
   newRound();
 }
 $('again').addEventListener('click', () => chooseBuah(game.next || game.buah));
+// Leaving a Buah counts for nothing, not even a try. Points already caught in Timbang still count.
+$('back').addEventListener('click', () => {
+  if (isTimbang() && game.points) finishTimbang('You stopped');
+  else newRound();
+});
 for (const input of document.querySelectorAll('[name=buah]')) {
   input.addEventListener('change', () => { if (game.phase === 'scatter') chooseBuah(Number(input.value)); });
 }

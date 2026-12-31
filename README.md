@@ -28,7 +28,7 @@ In **Timbang**, toss all five stones and catch them on the back of your hand, th
 
 Want more risk? A gentle swipe makes a low toss, with less time to pick up. Stones you catch with low tosses count toward a coin bonus.
 
-Clearing a level unlocks the next. There are three toss speeds, and challenges that earn coins for new stone sets and backgrounds. These only change how the game looks, never how it plays.
+Clearing a level unlocks the next. There are three toss speeds, and challenges that earn coins for new stone sets, backgrounds and sleeves. These only change how the game looks, never how it plays.
 
 ## How it works
 
@@ -59,5 +59,5 @@ npm run dev
 | `src/config.js` | Every number that tunes how the game feels |
 | `src/physics.js` | The scatter simulation and the fairness check |
 | `src/scene.js`, `src/hand.js` | Camera, lights, stones and the hand |
-| `src/looks.js`, `src/store.js` | Stone sets, backgrounds, coins and challenges |
+| `src/looks.js`, `src/store.js` | Stone sets, backgrounds, sleeves, coins and challenges |
 | `src/sound.js`, `src/save.js` | Sound effects, vibration and saved progress |

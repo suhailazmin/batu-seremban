@@ -3,7 +3,7 @@
 A 3D browser game of Batu Seremban (Malaysian five stones), built with Three.js, Rapier physics and Vite.
 It is a portfolio piece and a game to share with friends. **Phones come first**; desktop should also work.
 
-Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once) and **Timbang**, the finale, plus a store for stone sets and backgrounds. What comes next is not decided,
+Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once) and **Timbang**, the finale, plus a store for stone sets, backgrounds and sleeves. What comes next is not decided,
 so don't start new levels or features unprompted.
 
 ## Commands
@@ -30,6 +30,7 @@ so don't start new levels or features unprompted.
 - Stones are picked up by tapping them in turn or sliding a finger over them.
 - Tapping to catch too early is not a loss; it only freezes the hand briefly.
 - Scores and streaks are saved per speed, all Buah together. A round counts for the slowest speed used in it.
+- `#back` leaves a round, only between tosses (`choose` and `aim`). A Buah left this way counts for nothing, not even a try. Leaving Timbang ends the round, so points already caught still count.
 - Coins come only from challenges and buy only looks. Nothing in the store may change how the game plays.
 - Traditional rules and variations differ. Ask before changing or adding a rule.
 
@@ -40,7 +41,7 @@ so don't start new levels or features unprompted.
 - `src/config.js`: tuning numbers
 - `src/physics.js`: Rapier simulation, and the check that a scatter is fair
 - `src/scene.js`: renderer, lights, floor, stones, store pictures, and a camera that backs up until the play area fits
-- `src/looks.js`: every stone set and background the store sells, and the batik of the sleeve, drawn in code
+- `src/looks.js`: every stone set, background and sleeve the store sells, drawn in code
 - `src/store.js`: coins, challenges and the store window
 - `src/save.js`: reading and writing browser storage safely
 - `src/hand.js`: the hand (one skin wrapped around tubes at load, with bones inside), the sleeve, finger curl, and the palm slots where held stones sit. Building it must stay quick on slow phones
@@ -52,7 +53,7 @@ after each good catch, ending in `won` or `lost`. "Play again" returns to `scatt
 the phase, so a new phase needs its input and its `PROMPTS` text handled too.
 
 Timbang is `game.buah === TIMBANG`. It skips the scatter and goes `scatter → air → aim → air → aim`, with `game.back` true while the back of the hand
-is up. It always ends with a miss, so `won` means a new best score. `toss.flying` lists every stone in the air, just one for a Buah.
+is up. It ends with a miss or by leaving, so `won` means a new best score. `toss.flying` lists every stone in the air, just one for a Buah.
 
 **Stone state** (`stone.where`): `hand`, `floor`, `air` or `replay`. It decides what moves the stone each frame.
 

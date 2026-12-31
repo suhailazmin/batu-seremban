@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { BUAH, CHALLENGES, PRICES } from '../src/config.js';
-import { BACKGROUNDS, STONE_SETS } from '../src/looks.js';
+import { BACKGROUNDS, SLEEVES, STONE_SETS } from '../src/looks.js';
 import { readScores, readTimbang } from '../src/rules.js';
 import { load, loadJson, save } from '../src/save.js';
 import { createStore } from '../src/store.js';
@@ -23,6 +23,7 @@ const claimed = Object.fromEntries(Object.keys(CHALLENGES).filter((id) => !CHALL
 test('everything for sale has a look and a price, and each shelf has a free item', () => {
   assert.deepEqual(Object.keys(PRICES.stones).sort(), Object.keys(STONE_SETS).sort());
   assert.deepEqual(Object.keys(PRICES.backgrounds).sort(), Object.keys(BACKGROUNDS).sort());
+  assert.deepEqual(Object.keys(PRICES.sleeves).sort(), Object.keys(SLEEVES).sort());
   for (const shelf of Object.values(PRICES)) assert.ok(Object.values(shelf).includes(0));
 });
 
@@ -30,7 +31,7 @@ test('a new player has no coins and no rewards waiting', () => {
   const { store, using } = open();
   assert.equal(store.coins, 0);
   assert.equal(store.reward(), 0);
-  assert.deepEqual(using, { stones: 'river', backgrounds: 'kampung' });
+  assert.deepEqual(using, { stones: 'river', backgrounds: 'kampung', sleeves: 'hibiscus' });
 });
 
 test('every 3 clears of a Buah earn its own reward, and harder ones pay more', () => {
@@ -80,6 +81,12 @@ test('progress is saved, and old saves keep their coins and clears', () => {
   store.addClear(1); // the 6th clear, so the second reward
   assert.equal(store.reward(), CHALLENGES.regular.coins);
   assert.equal(loadJson(KEY).counts.clears, 6);
+});
+
+test('the one-time challenges do not pay for the whole store', () => {
+  const earned = Object.values(CHALLENGES).filter(({ repeat }) => !repeat).reduce((sum, { coins }) => sum + coins, 0);
+  const prices = Object.values(PRICES).flatMap((shelf) => Object.values(shelf)).reduce((a, b) => a + b);
+  assert.ok(prices > earned);
 });
 
 test('damaged saves and things never bought are ignored', () => {

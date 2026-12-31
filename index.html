@@ -65,6 +65,10 @@
           <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
         </svg>
       </button>
+      <!-- Leaves a round, between tosses. It hangs under the row, which is full on narrow phones. -->
+      <button id="back" aria-label="Leave this round" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.5M11 5l-7 7 7 7" /></svg>
+      </button>
     </header>
     <!-- Shown before the stones are scattered. The controls look like a congkak board, with a stone in the chosen hole. -->
     <div id="title">
@@ -127,6 +131,7 @@
         <fieldset class="groove" aria-label="Shelves">
           <label><input type="radio" name="shelf" value="stones" checked /><span>Stones</span></label>
           <label><input type="radio" name="shelf" value="backgrounds" /><span>Backgrounds</span></label>
+          <label><input type="radio" name="shelf" value="sleeves" /><span>Sleeves</span></label>
           <label><input type="radio" name="shelf" value="challenges" /><span>Challenges<b id="store-waiting"></b></span></label>
         </fieldset>
         <p id="store-say" aria-live="polite"></p>

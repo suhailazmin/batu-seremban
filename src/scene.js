@@ -100,12 +100,16 @@ export function createScene(canvas) {
     picture.getContext('2d').drawImage(canvas, 0, 0);
     resize();
   }
-  function photoOfStones(set, picture, shapes) {
+  function createTable() {
     const table = new THREE.Scene();
     table.background = new THREE.Color(BACKGROUNDS.kampung.mat.field);
     const lamp = new THREE.DirectionalLight(0xfff0d0, 2.4);
     lamp.position.set(-3, 10, 3);
     table.add(new THREE.HemisphereLight(0xfff4dc, 0x9a7450, 1.7), lamp);
+    return table;
+  }
+  function photoOfStones(set, picture, shapes) {
+    const table = createTable();
     [[0, 0], [-0.52, -0.36], [0.52, -0.36], [-0.52, 0.36], [0.52, 0.36]].forEach(([x, z], i) => {
       const stone = new THREE.Mesh(shapes[i], stoneMaterial(set, i));
       stone.position.set(x, 0, z);
@@ -116,6 +120,21 @@ export function createScene(canvas) {
     lens.lookAt(0, 0, 0);
     photo(table, picture);
     table.children.forEach((child) => child.material?.dispose());
+    renderer.render(scene, camera);
+  }
+  // Borrows the real hand, with the sleeve it wears now, and puts it back as it was.
+  function photoOfHand(hand, picture) {
+    const table = createTable();
+    const [place, turn] = [hand.position.clone(), hand.rotation.clone()];
+    hand.position.set(0, 0, 0);
+    hand.rotation.set(0, 0.9, 0);
+    table.add(hand);
+    lens.position.set(1.6, 4.6, 3.2);
+    lens.lookAt(1.6, 0, 1.3);
+    photo(table, picture);
+    hand.position.copy(place);
+    hand.rotation.copy(turn);
+    scene.add(hand);
     renderer.render(scene, camera);
   }
   function photoOfBackground(id, picture) {
@@ -131,7 +150,7 @@ export function createScene(canvas) {
     hidden.forEach((child) => (child.visible = true));
     renderer.render(scene, camera);
   }
-  return { renderer, scene, camera, setBackground, photoOfStones, photoOfBackground };
+  return { renderer, scene, camera, setBackground, photoOfStones, photoOfBackground, photoOfHand };
 }
 
 // Soft light on the floor around a stone that can be tapped.

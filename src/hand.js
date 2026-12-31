@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { drawBatik, drawCuff } from './looks.js';
+import { drawCuff, drawSleeve, SLEEVES } from './looks.js';
 
-// A right hand in a batik sleeve. Fingers point away from the player (-z), palm faces up (+y).
+// A right hand in a patterned sleeve. Fingers point away from the player (-z), palm faces up (+y).
 // The hand is one smooth skin with bones inside. It is made with the fingers flat and spread, so they do not melt together.
 
 // Little finger first, thumb last. at: where it starts. turn: how far it is spread to the side while the skin is made.
@@ -238,15 +238,29 @@ function createSkin(root) {
 }
 
 // ---------- Sleeve ----------
+// The shape is made once. Its cloth comes from the store, so it has none until setSleeve().
 function createSleeve(root) {
-  const cloth = (picture, across, along) => {
-    const map = new THREE.CanvasTexture(picture);
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(across, along);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    return new THREE.MeshStandardMaterial({ map, roughness: 0.85 });
-  };
+  const cuff = new THREE.MeshStandardMaterial();
+  const sleeve = new THREE.MeshStandardMaterial();
+  // One pattern, ready to put on.
+  function prepare(id) {
+    const maps = [[drawCuff(id), 16], [drawSleeve(id), 2]].map(([picture, across]) => {
+      const map = new THREE.CanvasTexture(picture);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(across, 1);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      return map;
+    });
+    return { id, maps };
+  }
+  function putOn({ id, maps }) {
+    [cuff, sleeve].forEach((material, i) => {
+      if (!material.map) material.needsUpdate = true;
+      const { roughness = 0.85, metalness = 0 } = SLEEVES[id];
+      Object.assign(material, { map: maps[i], roughness, metalness });
+    });
+  }
   // rings: [how far back, how wide, place in the picture]. folds: how deep the creases of the cloth are there.
   const loop = (rings, material, folds) => {
     const AROUND = 56;
@@ -283,18 +297,38 @@ function createSleeve(root) {
   };
   const width = (z) => 0.47 + (z - 1.2) * 0.045;
   // The cuff starts inside, comes out over a rounded edge, and lies on top of the sleeve.
-  loop([[1.4, 0.36, 0.02], [1.0, 0.395, 0.02], [0.965, 0.415, 0.02], [0.96, 0.44, 0.03], [0.985, 0.462, 0.06], [1.1, 0.475, 0.35], [1.2, 0.485, 0.65], [1.31, 0.49, 0.96], [1.33, 0.475, 1], [1.33, 0.43, 1]], cloth(drawCuff(), 16, 1), () => 0.003);
+  loop([[1.4, 0.36, 0.02], [1.0, 0.395, 0.02], [0.965, 0.415, 0.02], [0.96, 0.44, 0.03], [0.985, 0.462, 0.06], [1.1, 0.475, 0.35], [1.2, 0.485, 0.65], [1.31, 0.49, 0.96], [1.33, 0.475, 1], [1.33, 0.43, 1]], cuff, () => 0.003);
   const rings = Array.from({ length: 60 }, (_, i) => {
     const z = 1.3 + 9 * (i / 59) ** 1.7; // more rings near the hand, where it can be seen
     return [z, width(z), (z - 1.3) / 1.6];
   });
-  loop(rings, cloth(drawBatik(), 2, 1), (z) => 0.012 * Math.min((z - 1.3) * 4, 1));
+  loop(rings, sleeve, (z) => 0.012 * Math.min((z - 1.3) * 4, 1));
+
+  let worn;
+  return {
+    setSleeve(id) {
+      if (id === worn?.id) return;
+      const old = worn;
+      worn = prepare(id);
+      putOn(worn);
+      old?.maps.forEach((map) => map.dispose());
+    },
+    // Wears a sleeve only while look() runs, for its picture in the store.
+    tryOn(id, look) {
+      if (id === worn.id) return look();
+      const other = prepare(id);
+      putOn(other);
+      look();
+      putOn(worn);
+      other.maps.forEach((map) => map.dispose());
+    },
+  };
 }
 
 export function createHand() {
   const root = new THREE.Group();
   const chains = createSkin(root);
-  createSleeve(root);
+  const { setSleeve, tryOn } = createSleeve(root);
 
   // Where stones sit in the palm. Slot 0 is the tossing stone.
   const slots = [
@@ -315,6 +349,8 @@ export function createHand() {
 
   return {
     root,
+    setSleeve,
+    tryOn,
     // 0 = open, 1 = closed.
     setCurl(c) {
       chains.forEach((bones, i) => {

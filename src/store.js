@@ -1,11 +1,11 @@
 import { CHALLENGES, PRICES } from './config.js';
-import { BACKGROUNDS, STONE_SETS } from './looks.js';
+import { BACKGROUNDS, SLEEVES, STONE_SETS } from './looks.js';
 import { count, loadJson, save } from './save.js';
 import { coinSound, unlockSound } from './sound.js';
 
-// The store window: stone sets and backgrounds to buy, and challenges that earn the coins.
+// The store window: stone sets, backgrounds and sleeves to buy, and challenges that earn the coins.
 const KEY = 'batu-seremban-store';
-const SHELVES = { stones: STONE_SETS, backgrounds: BACKGROUNDS };
+const SHELVES = { stones: STONE_SETS, backgrounds: BACKGROUNDS, sleeves: SLEEVES };
 
 const CHALLENGE_TEXT = {
   first: () => 'Clear Buah 1',
@@ -113,7 +113,7 @@ export function createStore({ scores, timbang, hasCleared, photograph, onUse, on
 
   // ---------- The window ----------
   // Pictures are slow to make, so the window opens at once and they are filled in one at a time.
-  const pictures = { stones: {}, backgrounds: {} };
+  const pictures = { stones: {}, backgrounds: {}, sleeves: {} };
   const taken = new Set();
   let timer = 0;
   function takePictures() {
