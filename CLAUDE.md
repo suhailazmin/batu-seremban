@@ -48,6 +48,7 @@ so don't start new levels or features unprompted.
 - `src/hand.js`: the hand (one skin wrapped around tubes at load, with bones inside), the sleeve, finger curl, and the palm slots where held stones sit. Building it must stay quick on slow phones
 - `src/sound.js`: sound effects and phone vibration
 - `src/ambience.js`: the quiet looping sound of each background
+- `src/sw.js`: saves the game for playing offline. It runs apart from the game, and only in the published build
 - `index.html`, `src/style.css`: HUD markup and styling. The logo is drawn as SVG at the top of `index.html` (`#logo`, and `#flower` alone)
 
 **Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`
@@ -76,16 +77,21 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 - Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js`, a price under the same id, and a name in `src/text.js`. A new background also needs a sound in `src/ambience.js`, with nothing in it like the "time to catch" ding.
 - Words go in `src/text.js`, always in both languages; other files use `words.something`. Fixed words in `index.html` carry `data-text` or `data-label` (the English there only shows until the script runs), and must come first inside their element. Malay is often longer, so check a 320px wide screen. The only words outside it are the "did not load" messages in `index.html`.
 - The language follows the phone until the player uses `#language`, which shows only on the start board.
-- Sounds and textures are generated in code. The only asset files are `public/preview.jpg`, the picture chat apps show for a shared link, and `public/apple-touch-icon.png`, the home screen icon (180px, no see-through parts). Keep it that way, and redo both if the logo changes.
+- Sounds and textures are generated in code. The only asset files are in `public/`: `preview.jpg`, the picture chat apps show for a shared link, and the home screen icons `apple-touch-icon.png` (180px, iPhones) and `icon-512.png` (Android and computers), with no see-through parts. Keep it that way, and redo all three if the logo changes.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
 - Controls look like a carved congkak board (`.board`, `.groove`) with stones in its holes. The start board has the Buah and speed choices; during a round only `#speed-now` changes the speed, and the store is hidden.
 - Input uses pointer events, so touch and mouse share one path. Don't add separate handlers. Every finger is followed on its own in `presses`, so two thumbs work.
 - Leaving the page mid-toss sets `game.resume`. While it is above 0, `update()` only counts down and touches do nothing.
 
+**Playing offline.** `vite.config.js` publishes `src/sw.js` with the list of built files, so new files are saved without extra work. Players online
+always get the newest page; the saved one opens only when there is no internet or it is very slow. A new version is saved next to the old one, which goes
+once no page uses it. Take care here: a mistake can leave players stuck on an old version. `public/manifest.webmanifest` lets phones install the game.
+
 ## Testing
 
-`npm test` covers the rules, saved data, coins, fair scatters and that both languages have every word. Add a test when one of those changes.
-It does not cover input, timing on screen or looks. For those, run `npm run dev` and use `window.__game` in the browser console:
+`npm test` covers the rules, saved data, coins, fair scatters, offline saving and that both languages have every word. Add a test when one of those changes.
+For offline play, also try the build with `npm run preview`: open it once, stop the server, reload.
+The tests do not cover input, timing on screen or looks. For those, run `npm run dev` and use `window.__game` in the browser console:
 
 - `__game.game.paused = true` stops the clock; `__game.step(seconds)` then advances it by hand
 - `game` holds live state (`phase`, `collected`, `toss`, ...); `stones` holds each stone's `mesh` and `where`

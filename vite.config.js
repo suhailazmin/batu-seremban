@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
 // The physics engine comes with its WebAssembly file packed into the script as text, which is a third bigger.
@@ -13,5 +15,24 @@ const unpackPhysics = {
   },
 };
 
+// Publishes src/sw.js, which saves the game for playing offline, with the list of files to save.
+const saveOffline = {
+  name: 'save-offline',
+  apply: 'build',
+  generateBundle: {
+    order: 'post', // once index.html is ready too
+    handler(_, bundle) {
+      const page = bundle['index.html']?.source;
+      const main = Object.values(bundle).find((file) => file.isEntry)?.fileName;
+      if (!page || !main) this.error('Cannot list the files to save for offline play.');
+      const files = [main, ...Object.keys(bundle).filter((name) => name !== main && name !== 'index.html')];
+      const code = readFileSync(new URL('src/sw.js', import.meta.url), 'utf8');
+      // The names of the files change with what is in them, so this changes with every new version.
+      const version = createHash('sha256').update(page).update(code).update(files.join()).digest('hex').slice(0, 10);
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION = '${version}';\nconst FILES = ${JSON.stringify(files)};\n${code}` });
+    },
+  },
+};
+
 // Relative paths, so the game also works from a subfolder like name.github.io/batu-seremban/
-export default defineConfig({ base: './', plugins: [unpackPhysics] });
+export default defineConfig({ base: './', plugins: [unpackPhysics, saveOffline] });

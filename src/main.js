@@ -816,6 +816,10 @@ throws = physics.createThrows(stones.map((s) => s.hull));
 newRound();
 prepareAmbience();
 
+// Saves the game for playing offline. Last, so it never slows down the first visit.
+// Some browsers refuse, in private windows for example. The game then just needs internet, as before.
+if (import.meta.env.PROD) navigator.serviceWorker?.register('./sw.js').catch(() => {});
+
 // Only while developing: lets us pause and step the game to test it.
 if (import.meta.env.DEV) {
   window.__game = {

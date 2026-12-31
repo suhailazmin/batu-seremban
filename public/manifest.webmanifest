@@ -1,0 +1,16 @@
+{
+  "name": "Batu Seremban",
+  "short_name": "Batu Seremban",
+  "description": "Malaysian five stones, in 3D. Toss, grab and catch!",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8d3ac",
+  "theme_color": "#e8d3ac",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
