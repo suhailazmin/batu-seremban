@@ -57,6 +57,7 @@ npm run dev
 | File | What it does |
 | --- | --- |
 | `src/main.js` | Game state, input and the frame loop |
+| `src/timbang.js` | Timbang, the finale |
 | `src/rules.js` | The rules and scores, checked by the tests in `test/` |
 | `src/config.js` | Every number that tunes how the game feels |
 | `src/physics.js` | The scatter simulation and the fairness check |

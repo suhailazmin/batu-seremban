@@ -3,11 +3,12 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
-import { addRound, beatLink, beats, catchResult, inWindow, isLow, readBeat, readScores, readTimbang, readUnlocked, slowest, SPEED_NAMES, timbangCatch } from './rules.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest, SPEED_NAMES } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, prepareAmbience, sad, setAmbience, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
 import { language, setLanguage, words } from './text.js';
+import { createTimbang } from './timbang.js';
 
 // Physics is most of the download, so it comes separately: the scene shows while it is still on its way.
 const physicsReady = import('./physics.js').then(async (module) => { await module.initPhysics(); return module; });
@@ -37,23 +38,40 @@ const ringFill = new THREE.Mesh(
 );
 ringFill.renderOrder = 4;
 ring.add(ringFill);
-// Timbang only: stays still, to show the size the ring has at the perfect moment.
-const ringGoal = new THREE.Mesh(
-  new THREE.TorusGeometry(0.75, 0.025, 10, 48),
-  new THREE.MeshBasicMaterial({ color: 0xffd25e, transparent: true, depthTest: false }),
-);
-ringGoal.rotation.x = Math.PI / 2;
-ringGoal.renderOrder = 6;
-scene.add(ringGoal);
 
 const SCORES_KEY = 'batu-seremban-scores';
 const scores = readScores(loadJson(SCORES_KEY));
-const TIMBANG_KEY = 'batu-seremban-timbang';
-const timbangBest = readTimbang(loadJson(TIMBANG_KEY));
+
+// Clearing a Buah unlocks the next.
+const UNLOCKED_KEY = 'batu-seremban-unlocked';
+let unlocked = readUnlocked(load(UNLOCKED_KEY), scores);
+
+const HOME = V(0, 0.65, 2.6);
+// phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
+const game = {
+  phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
+  tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
+  resume: 0, // seconds left to count down before a toss carries on
+  buah: count(Number(load('buah'))) || 1,
+  turn: 0, // good catches so far this round
+  got: 0, // stones picked up during this toss
+  queue: [], // stones the hand still has to fetch during this toss
+  next: 0, // the Buah that was just unlocked
+  early: false, // tapped too early at least once this round
+  time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
+};
+// Adds its own part to the state: back, points, rival, beaten and guide.
+const timbang = createTimbang({ game, stones, hand, home: HOME, scene, say, setPhase, endRound, dropToss });
+const canPlay = (n) => n <= unlocked || (n === C.TIMBANG && timbang.isOpen);
+if (!canPlay(game.buah)) game.buah = Math.min(game.buah, unlocked);
+if (C.SPEEDS[load('speed')]) game.speed = load('speed');
+if (game.rival) Object.assign(game, { buah: C.TIMBANG, speed: game.rival.speed });
+game.roundSpeed = null; // slowest speed used this round; the round's score counts for this one
+game.scoreSpeed = game.speed; // whose score is on screen
 
 const store = createStore({
   scores,
-  timbang: timbangBest,
+  timbang: timbang.best,
   hasCleared: (n) => unlocked > n,
   photograph(shelf, id, picture) {
     if (shelf === 'stones') photoOfStones(id, picture, stones.map((s) => s.mesh.geometry));
@@ -74,45 +92,7 @@ const store = createStore({
   onChange: () => updateHud(),
 });
 
-// Clearing a Buah unlocks the next.
-const UNLOCKED_KEY = 'batu-seremban-unlocked';
-let unlocked = readUnlocked(load(UNLOCKED_KEY), scores);
-
-// A friend's score to beat, from a shared link. It opens Timbang for good, even for a new player.
-const OPEN_KEY = 'batu-seremban-timbang-open';
-const rival = readBeat(location.search);
-if (rival) save(OPEN_KEY, 'yes');
-const timbangOpen = !!rival || load(OPEN_KEY) === 'yes';
-const canPlay = (n) => n <= unlocked || (n === C.TIMBANG && timbangOpen);
-
-const HOME = V(0, 0.65, 2.6);
-// phase: scatter -> scattering -> choose -> aim -> air -> aim ... -> won / lost
-const game = {
-  phase: 'loading', speed: 'slow', homeX: 0, collected: 0,
-  tossStone: null, toss: null, grab: null, replay: null, lock: 0, pulse: 0,
-  resume: 0, // seconds left to count down before a toss carries on
-  buah: count(Number(load('buah'))) || 1,
-  turn: 0, // good catches so far this round
-  got: 0, // stones picked up during this toss
-  queue: [], // stones the hand still has to fetch during this toss
-  next: 0, // the Buah that was just unlocked
-  back: false, // Timbang: the back of the hand is up
-  points: 0, // Timbang: caught so far this round
-  rival, // { speed, points } to beat, until it is beaten
-  guide: load('knowsTimbang') !== 'yes' && !Object.values(timbangBest).some(Boolean), // the first Timbang turn is for practice
-  beaten: false, // the round that just ended beat it
-  early: false, // tapped too early at least once this round
-  time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
-};
-if (!canPlay(game.buah)) game.buah = Math.min(game.buah, unlocked);
-if (C.SPEEDS[load('speed')]) game.speed = load('speed');
-if (rival) Object.assign(game, { buah: C.TIMBANG, speed: rival.speed });
-game.roundSpeed = null; // slowest speed used this round; the round's score counts for this one
-game.scoreSpeed = game.speed; // whose score is on screen
-
 const isTimbang = () => game.buah === C.TIMBANG;
-const isGuiding = () => isTimbang() && game.guide;
-const beatsRival = () => !!game.rival && beats(game.rival, game.roundSpeed, game.points);
 const levelName = (n) => (n === C.TIMBANG ? 'Timbang' : `Buah ${n}`);
 const need = () => C.BUAH[game.buah - 1]?.[game.turn] ?? 0; // stones to pick up on this toss. Timbang needs none
 const isOver = () => ['won', 'lost'].includes(game.phase);
@@ -122,18 +102,12 @@ const speedText = (speed) => words.speeds[speed];
 
 const PROMPTS = {
   loading: () => words.loading,
-  scatter() {
-    const { rival } = game;
-    const beat = rival && [rival.points, speedText(rival.speed)];
-    if (isGuiding()) return rival ? words.scatterGuideRival(...beat) : words.scatterGuide;
-    if (isTimbang()) return rival ? words.scatterRival(...beat) : words.scatterTimbang;
-    return words.scatterBuah[game.buah - 1] || words.scatter;
-  },
+  scatter: () => (isTimbang() ? timbang.prompts.scatter() : words.scatterBuah[game.buah - 1] || words.scatter),
   scattering: () => words.scattering,
   choose: () => words.choose,
-  aim: () => (isTimbang() ? timbangPrompt() : game.buah === 1 ? words.aimFirst : words.aim(words.stones(need()))),
+  aim: () => (isTimbang() ? timbang.prompts.aim() : game.buah === 1 ? words.aimFirst : words.aim(words.stones(need()))),
   air() {
-    if (isTimbang()) return game.guide ? words.guideAir : words.timbangAir;
+    if (isTimbang()) return timbang.prompts.air();
     const grab = game.buah === 1 ? words.airFirst : words.air(words.stones(need()));
     return game.toss.low ? `${words.lowToss} ${grab}` : grab;
   },
@@ -158,9 +132,7 @@ function updateHud() {
   $('level-name').textContent = levelName(game.buah);
   $('pips').toggleAttribute('hidden', isTimbang());
   $('points').hidden = !isTimbang();
-  $('points').classList.toggle('goal', !!game.rival || game.guide);
-  $('points').textContent = game.guide ? words.practice : game.rival ? `${game.points} / ${game.rival.points}` : game.points;
-  $('points').setAttribute('aria-label', game.guide ? words.practiceTurn : words.pointsNow(game.points, game.rival?.points));
+  timbang.showPoints($('points'));
   for (const input of document.querySelectorAll('[name=buah]')) {
     const n = Number(input.value);
     input.disabled = !canPlay(n);
@@ -180,10 +152,9 @@ function updateHud() {
   const { tries, clears, streak, best } = scores[game.scoreSpeed];
   $('stats-speed').textContent = words.speedTitle(speedText(game.scoreSpeed));
   const over = isOver();
-  const timbang = timbangBest[game.scoreSpeed];
-  if (isTimbang()) showStats({ ...(over && { [words.score]: game.points }), [words.best]: timbang, ...(over && game.rival && { [words.toBeat]: game.rival.points }) });
-  else showStats({ [words.clearedCount]: words.outOf(clears, tries), [words.streak]: streak, [words.best]: best });
-  $('stats').hidden = !(isTimbang() ? timbang || (over && game.rival) : tries);
+  const rows = isTimbang() ? timbang.stats(over) : { [words.clearedCount]: words.outOf(clears, tries), [words.streak]: streak, [words.best]: best };
+  showStats(rows);
+  $('stats').hidden = isTimbang() ? !Object.values(rows).some(Boolean) : !tries;
   $('again').hidden = !over;
   $('again').textContent = game.next ? words.play(levelName(game.next)) : words.again;
   $('share').hidden = !canShare();
@@ -213,10 +184,10 @@ function setPhase(phase) {
 }
 
 function newRound() {
-  if (game.beaten) Object.assign(game, { rival: null, beaten: false });
+  timbang.newRound();
   stones.forEach((s, i) => Object.assign(s, { where: 'hand', slot: i }));
   Object.assign(game, { homeX: 0, collected: 0, tossStone: null, toss: null, grab: null, replay: null, lock: 0 });
-  Object.assign(game, { turn: 0, got: 0, queue: [], next: 0, back: false, points: 0 });
+  Object.assign(game, { turn: 0, got: 0, queue: [], next: 0 });
   Object.assign(game, { roundSpeed: null, scoreSpeed: game.speed, early: false });
   setPhase('scatter');
 }
@@ -230,6 +201,10 @@ function finish(won, text) {
     game.next = unlocked;
   }
   if (won && !game.early) store.add('clean');
+  endRound(won, text);
+}
+// Shows how a round ended. Used by every Buah and Timbang.
+function endRound(won, text) {
   game.scoreSpeed = game.roundSpeed;
   setPhase(won ? 'won' : 'lost');
   say(text, won ? 'good' : 'bad');
@@ -251,20 +226,6 @@ function flyAlone(toX) {
   const from = game.tossStone.mesh.position.clone();
   return { stone: game.tossStone, from, to: from.clone().setX(toX), fan: V(0, 0, 0) };
 }
-// Timbang tosses every stone in the hand, and the hand turns over. Shuffled, so it is not always the same ones that fall.
-function flyTogether() {
-  game.back = !game.back;
-  const held = stones.filter((s) => s.where === 'hand').map((stone) => ({ stone, order: Math.random() })).sort((a, b) => a.order - b.order);
-  return held.map(({ stone }, i) => {
-    const rest = hand.rest(i, game.back);
-    return {
-      stone,
-      from: stone.mesh.position.clone(),
-      to: rest.clone().add(HOME).setX(game.homeX + rest.x),
-      fan: V(rest.x, (Math.random() - 0.5) * 0.4, rest.z).multiplyScalar(C.TIMBANG_FAN),
-    };
-  });
-}
 function startToss(power, side) {
   const { gravity: g, catchWindow } = C.SPEEDS[game.speed];
   const height = THREE.MathUtils.lerp(C.TOSS_MIN, C.TOSS_MAX, power);
@@ -272,7 +233,7 @@ function startToss(power, side) {
   const x = isTimbang() ? game.homeX : game.tossStone.mesh.position.x;
   const toX = THREE.MathUtils.clamp(x + side, -C.TOSS_SIDE, C.TOSS_SIDE);
   game.homeX = toX;
-  const flying = isTimbang() ? flyTogether() : [flyAlone(toX)];
+  const flying = isTimbang() ? timbang.fly() : [flyAlone(toX)];
   flying.forEach(({ stone }) => (stone.where = 'air'));
   const { to } = flying[0];
   game.toss = { flying, at: V(toX, to.y, to.z), g, v, catchWindow, t: 0, end: (2 * v) / g, low: !isTimbang() && isLow(height) };
@@ -313,14 +274,14 @@ function grabLanded() {
 }
 
 function tryCatch() {
-  if (isGuiding() && !isPerfect(game.toss)) return say(words.guideNotYet);
+  if (timbang.mustWait()) return say(words.guideNotYet);
   if (!inWindow(game.toss)) {
     game.lock = C.EARLY_LOCK;
     game.early = true;
     say(words.tooEarly);
     return;
   }
-  if (isTimbang()) return catchTimbang();
+  if (isTimbang()) return timbang.catchStones();
   const { low } = game.toss;
   game.tossStone.where = 'hand';
   game.toss = null;
@@ -347,81 +308,12 @@ function tryCatch() {
   }
 }
 
-// ---------- Timbang: the finale ----------
-// All five go up and land on the back of the hand, then those go up again and must all land in the palm.
-// The practice turn cannot be lost: the stones slow down, then wait at the landing for the tap.
-const isPerfect = (toss) => timbangCatch(toss, 5) === 5;
-function guideToss(toss, dt) {
-  const before = toss.t;
-  toss.t = Math.min(before + dt * (inWindow(toss) ? toss.catchWindow / C.TIMBANG_GUIDE : 1), toss.end);
-  const now = (test) => test(toss) && !test({ ...toss, t: before });
-  if (now(isPerfect)) say(words.guideNow);
-  else if (now(inWindow)) say(words.guideGreen);
-}
-function endGuide() {
-  Object.assign(game, { guide: false, roundSpeed: null }); // the real round may use another speed
-  save('knowsTimbang', 'yes');
-  setPhase('aim');
-  say(words.guideDone);
-  cheer();
-}
-function timbangPrompt() {
-  const held = stones.filter((s) => s.where === 'hand').length;
-  if (!game.back) return words.timbangToss;
-  if (game.guide) return words.guideBack;
-  return words.timbangBack(held);
-}
-function catchTimbang() {
-  const { flying } = game.toss;
-  const caught = timbangCatch(game.toss, flying.length);
-  flying.slice(0, caught).forEach(({ stone }, slot) => {
-    Object.assign(stone, { where: 'hand', slot });
-    clack(0.25);
-  });
-  game.pulse = 1;
-  buzz(C.BUZZ.catch);
-  const missed = flying.slice(caught);
-  if (missed.length) dropToss(missed);
-  game.toss = null;
-  if (game.back) return setPhase('aim');
-  if (missed.length) return finishTimbang(words.dropped(words.stones(missed.length)));
-  if (game.guide) return endGuide();
-  game.points += caught;
-  // Pick the others up from the floor, ready to toss all five again.
-  game.replay = null;
-  stones.filter((s) => s.where !== 'hand').forEach((stone, i) => Object.assign(stone, { where: 'hand', slot: caught + i }));
-  setPhase('aim');
-  const justBeaten = beatsRival() && game.points - caught <= game.rival.points;
-  if (justBeaten) cheer();
-  say(`${words.timbangCaught(caught)} ${justBeaten ? `${words.timbangBeat(game.rival.points)}\n` : ''}${PROMPTS.aim()}`);
-}
-// A Timbang round ends with a miss or by leaving it, so a new best or a beaten friend is what counts as a win.
-function finishTimbang(reason) {
-  const best = game.points > timbangBest[game.roundSpeed];
-  if (best) {
-    timbangBest[game.roundSpeed] = game.points;
-    save(TIMBANG_KEY, JSON.stringify(timbangBest));
-  }
-  game.scoreSpeed = game.roundSpeed;
-  game.beaten = beatsRival();
-  if (game.beaten) history.replaceState(null, '', location.pathname); // so a reload does not ask again
-  const won = best || game.beaten;
-  let text = reason;
-  if (game.beaten) text += words.butBeat(game.rival.points, game.points);
-  else if (game.points > game.rival?.points) text += words.wrongSpeed(game.rival.points, speedText(game.rival.speed));
-  else if (best) text += words.butBest(game.points);
-  setPhase(won ? 'won' : 'lost');
-  say(text, won ? 'good' : 'bad');
-  (won ? cheer : sad)();
-  if (!won) buzz(C.BUZZ.lose);
-}
-
 function loseTurn(reason) {
   if (!game.grab?.taken) game.grab = null; // too late to pick this one up
   game.queue = [];
   dropToss(game.toss.flying);
   game.toss = null;
-  if (isTimbang()) finishTimbang(reason);
+  if (isTimbang()) timbang.finish(reason);
   else finish(false, reason);
 }
 // Tossed stones were missed: let them fall and bounce on the floor.
@@ -599,7 +491,7 @@ function chooseBuah(n) {
 $('again').addEventListener('click', () => chooseBuah(game.next || game.buah));
 // Leaving a Buah counts for nothing, not even a try. Points already caught in Timbang still count.
 $('back').addEventListener('click', () => {
-  if (isTimbang() && game.points) finishTimbang(words.stopped);
+  if (isTimbang() && game.points) timbang.finish(words.stopped);
   else newRound();
 });
 for (const input of document.querySelectorAll('[name=buah]')) {
@@ -607,11 +499,8 @@ for (const input of document.querySelectorAll('[name=buah]')) {
 }
 // Opens the phone's own share menu. Browsers without one copy the text instead.
 $('share').addEventListener('click', async () => {
-  const { streak } = scores[game.roundSpeed];
-  const speed = speedText(game.roundSpeed);
-  const text = isTimbang() ? words.shareTimbang(game.points, speed) : words.shareBuah(game.buah, speed, streak);
   const home = document.querySelector('[property="og:url"]').content;
-  const url = isTimbang() ? beatLink(home, game.roundSpeed, game.points) : home;
+  const { text, url } = isTimbang() ? timbang.share(home) : { text: words.shareBuah(game.buah, speedText(game.roundSpeed), scores[game.roundSpeed].streak), url: home };
   if (navigator.share) {
     try {
       return await navigator.share({ text, url });
@@ -738,9 +627,9 @@ function updateToss(dt) {
   if (game.toss?.tapped && game.got === need()) tryCatch();
   const t = game.toss;
   ring.visible = !!t;
-  ringGoal.visible = !!t && isTimbang();
+  timbang.showGoal(t);
   if (!t) return;
-  if (isGuiding()) guideToss(t, dt);
+  if (timbang.isGuiding()) timbang.guideToss(t, dt);
   else t.t += dt;
   const part = Math.min(t.t / t.end, 1);
   const height = t.v * t.t - (t.g * t.t * t.t) / 2;
@@ -752,7 +641,6 @@ function updateToss(dt) {
   }
   const left = Math.max(t.end - t.t, 0);
   ring.position.copy(t.at);
-  ringGoal.position.copy(t.at);
   // A tap would catch right now: ding once and pop the ring.
   const ready = game.got === need() && inWindow(t);
   if (ready && t.readyAt === undefined) {

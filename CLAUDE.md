@@ -37,6 +37,7 @@ so don't start new levels or features unprompted.
 ## How the code fits together
 
 - `src/main.js`: game state, input, HUD and the frame loop
+- `src/timbang.js`: everything only Timbang does: its rounds, practice turn, best scores, links to beat a friend, and its part of the HUD
 - `src/rules.js`: the rules and saved scores that need no screen, so tests can check them
 - `src/config.js`: tuning numbers
 - `src/physics.js`: Rapier simulation, and the check that a scatter is fair
@@ -55,7 +56,8 @@ so don't start new levels or features unprompted.
 after each good catch, ending in `won` or `lost`. "Play again" returns to `scatter`. Input handlers check
 the phase, so a new phase needs its input and its `PROMPTS` text handled too.
 
-Timbang is `game.buah === TIMBANG`. It skips the scatter and goes `scatter → air → aim → air → aim`, with `game.back` true while the back of the hand
+Timbang is `game.buah === TIMBANG`. `main.js` runs the toss and the taps for every level, and asks `timbang` (from `createTimbang()`) where Timbang differs.
+Timbang keeps its part of the state in `game` too: `back`, `points`, `rival`, `beaten` and `guide`. It skips the scatter and goes `scatter → air → aim → air → aim`, with `game.back` true while the back of the hand
 is up. It ends with a miss or by leaving, so `won` means a new best score. `toss.flying` lists every stone in the air, just one for a Buah.
 
 **Stone state** (`stone.where`): `hand`, `floor`, `air` or `replay`. It decides what moves the stone each frame.
