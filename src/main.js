@@ -93,6 +93,7 @@ const game = {
   back: false, // Timbang: the back of the hand is up
   points: 0, // Timbang: caught so far this round
   rival, // { speed, points } to beat, until it is beaten
+  guide: load('knowsTimbang') !== 'yes' && !Object.values(timbangBest).some(Boolean), // the first Timbang turn is for practice
   beaten: false, // the round that just ended beat it
   early: false, // tapped too early at least once this round
   time: 0, knowsSwipe: load('knowsSwipe') === 'yes',
@@ -104,6 +105,7 @@ game.roundSpeed = null; // slowest speed used this round; the round's score coun
 game.scoreSpeed = game.speed; // whose score is on screen
 
 const isTimbang = () => game.buah === C.TIMBANG;
+const isGuiding = () => isTimbang() && game.guide;
 const beatsRival = () => !!game.rival && beats(game.rival, game.roundSpeed, game.points);
 const levelName = (n) => (n === C.TIMBANG ? 'Timbang' : `Buah ${n}`);
 const need = () => C.BUAH[game.buah - 1]?.[game.turn] ?? 0; // stones to pick up on this toss. Timbang needs none
@@ -115,11 +117,11 @@ const stonesText = (n) => (n === 1 ? '1 stone' : `${n} stones`);
 
 const RULES = ['', 'Pick up two at a time.', 'Pick up one, then three.', 'Pick up all four at once.', 'Back of the hand first, then palm.'];
 const PROMPTS = {
-  scatter: () => (isTimbang() && game.rival ? `Can you beat ${game.rival.points} on ${speedText(game.rival.speed)}?\nSwipe up to toss all five` : game.buah === 1 ? 'Swipe up to scatter the stones' : `${RULES[game.buah - 1]}\nSwipe up to ${isTimbang() ? 'toss' : 'scatter'}`),
+  scatter: () => (isGuiding() ? guidePrompt() : isTimbang() && game.rival ? `Can you beat ${game.rival.points} on ${speedText(game.rival.speed)}?\nSwipe up to toss all five` : game.buah === 1 ? 'Swipe up to scatter the stones' : `${RULES[game.buah - 1]}\nSwipe up to ${isTimbang() ? 'toss' : 'scatter'}`),
   scattering: 'Scattering…',
   choose: 'Tap a stone to be your tossing stone',
   aim: () => (isTimbang() ? timbangPrompt() : game.buah === 1 ? 'Swipe up to toss. A\u00a0faster swipe goes higher' : `Swipe up to toss, then pick\u00a0up ${stonesText(need())}`),
-  air: () => (isTimbang() ? 'Tap when the ring shrinks onto the gold one' : (game.toss.low ? 'Low toss! ' : '') + (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`)),
+  air: () => (isGuiding() ? 'Watch the big ring shrink…' : isTimbang() ? 'Tap when the ring shrinks onto the gold one' : (game.toss.low ? 'Low toss! ' : '') + (game.buah === 1 ? 'Quick, tap a stone to grab it!' : `Quick, tap or slide over ${stonesText(need())}!`)),
 };
 
 function say(text, mood = '') {
@@ -141,9 +143,9 @@ function updateHud() {
   $('level-name').textContent = levelName(game.buah);
   $('pips').toggleAttribute('hidden', isTimbang());
   $('points').hidden = !isTimbang();
-  $('points').classList.toggle('goal', !!game.rival);
-  $('points').textContent = game.rival ? `${game.points} / ${game.rival.points}` : game.points;
-  $('points').setAttribute('aria-label', `${game.points} points${game.rival ? `, ${game.rival.points} to beat` : ''}`);
+  $('points').classList.toggle('goal', !!game.rival || game.guide);
+  $('points').textContent = game.guide ? 'Practice' : game.rival ? `${game.points} / ${game.rival.points}` : game.points;
+  $('points').setAttribute('aria-label', game.guide ? 'Practice turn' : `${game.points} points${game.rival ? `, ${game.rival.points} to beat` : ''}`);
   for (const input of document.querySelectorAll('[name=buah]')) {
     const n = Number(input.value);
     input.disabled = !canPlay(n);
@@ -296,6 +298,7 @@ function grabLanded() {
 }
 
 function tryCatch() {
+  if (isGuiding() && !isPerfect(game.toss)) return say('Not yet! Wait until the two rings meet');
   if (!inWindow(game.toss)) {
     game.lock = C.EARLY_LOCK;
     game.early = true;
@@ -331,9 +334,30 @@ function tryCatch() {
 
 // ---------- Timbang: the finale ----------
 // All five go up and land on the back of the hand, then those go up again and must all land in the palm.
+// The practice turn cannot be lost: the stones slow down, then wait at the landing for the tap.
+const isPerfect = (toss) => timbangCatch(toss, 5) === 5;
+function guidePrompt() {
+  const { rival } = game;
+  return `${rival ? `Can you beat ${rival.points} on ${speedText(rival.speed)}?\nPractise once first.` : 'One practice turn first.'} Swipe\u00a0up\u00a0to\u00a0toss`;
+}
+function guideToss(toss, dt) {
+  const before = toss.t;
+  toss.t = Math.min(before + dt * (inWindow(toss) ? toss.catchWindow / C.TIMBANG_GUIDE : 1), toss.end);
+  const now = (test) => test(toss) && !test({ ...toss, t: before });
+  if (now(isPerfect)) say('Tap now!');
+  else if (now(inWindow)) say('Green means you can catch.\nWait for the rings to meet…');
+}
+function endGuide() {
+  Object.assign(game, { guide: false, roundSpeed: null }); // the real round may use another speed
+  save('knowsTimbang', 'yes');
+  setPhase('aim');
+  say('You got it! Every stone is a point.\nNow it counts. Swipe up to toss');
+  cheer();
+}
 function timbangPrompt() {
   const held = stones.filter((s) => s.where === 'hand').length;
   if (!game.back) return 'Swipe up to toss all five';
+  if (game.guide) return 'All 5 on the back of your hand!\nSwipe up again, and catch them all in\u00a0your\u00a0palm';
   return `${held} on the back of your hand!\nSwipe up, then catch ${held === 1 ? 'it' : `all ${held}`} in\u00a0your\u00a0palm`;
 }
 function catchTimbang() {
@@ -350,6 +374,7 @@ function catchTimbang() {
   game.toss = null;
   if (game.back) return setPhase('aim');
   if (missed.length) return finishTimbang(`You dropped ${stonesText(missed.length)}`);
+  if (game.guide) return endGuide();
   game.points += caught;
   // Pick the others up from the floor, ready to toss all five again.
   game.replay = null;
@@ -684,7 +709,8 @@ function updateToss(dt) {
   ring.visible = !!t;
   ringGoal.visible = !!t && isTimbang();
   if (!t) return;
-  t.t += dt;
+  if (isGuiding()) guideToss(t, dt);
+  else t.t += dt;
   const part = Math.min(t.t / t.end, 1);
   const height = t.v * t.t - (t.g * t.t * t.t) / 2;
   for (const { stone: { mesh }, from, to, fan } of t.flying) {
