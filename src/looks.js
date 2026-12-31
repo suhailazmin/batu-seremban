@@ -229,3 +229,83 @@ export function drawMat(background) {
   }
   return c;
 }
+
+// The batik cloth of the sleeve: hibiscus and leaves, with fine wax dots between them. One square that repeats.
+export function drawBatik() {
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  const g = c.getContext('2d', CPU);
+  const [cream, gold, rose, blush, leaf] = ['#fbeccb', '#f2b63c', '#d63a5e', '#f58a7c', '#3fa08c'];
+  g.fillStyle = '#12505a';
+  g.fillRect(0, 0, SIZE, SIZE);
+  // Each shape is filled, then outlined in cream like the wax lines on real batik.
+  const shape = (fill, draw, line = 7) => {
+    g.beginPath();
+    draw();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = cream;
+    g.lineWidth = line;
+    g.lineJoin = 'round';
+    g.stroke();
+  };
+  const dot = (x, y, r, color = cream) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  const at = (x, y, turn, size, draw) => wrapped(g, x, y, 260 * size, (px, py) => {
+    g.save();
+    g.translate(px, py);
+    g.rotate(turn);
+    g.scale(size, size);
+    draw();
+    g.restore();
+  });
+  const spray = () => {
+    for (const side of [-1, 1]) {
+      shape(leaf, () => { g.moveTo(0, -95); g.bezierCurveTo(side * 95, -120, side * 110, -205, side * 60, -245); g.bezierCurveTo(side * 5, -215, side * -10, -150, 0, -95); });
+      g.beginPath();
+      g.moveTo(side * 8, -112);
+      g.quadraticCurveTo(side * 45, -160, side * 56, -222);
+      g.lineWidth = 4;
+      g.stroke();
+    }
+  };
+  const flower = (petal, heart) => {
+    for (let i = 0; i < 5; i++) {
+      shape(petal, () => { g.moveTo(0, -18); g.bezierCurveTo(-88, -45, -82, -138, -28, -142); g.quadraticCurveTo(0, -122, 28, -142); g.bezierCurveTo(82, -138, 88, -45, 0, -18); });
+      g.beginPath();
+      for (const lean of [-22, 0, 22]) { g.moveTo(lean * 0.3, -48); g.lineTo(lean, -98); }
+      g.lineWidth = 4;
+      g.stroke();
+      g.rotate((Math.PI * 2) / 5);
+    }
+    dot(0, 0, 30, heart);
+    for (let i = 0; i < 6; i++) dot(17 * Math.cos(i * 1.047), 17 * Math.sin(i * 1.047), 4.5);
+  };
+  const big = [[256, 250, 0.2, rose, gold], [768, 762, 0.75, rose, gold]];
+  const small = [[768, 250, 0.5, blush, rose], [256, 762, 0, gold, rose]];
+  // Dots first, so the flowers cover the ones underneath them.
+  for (let y = 32; y < SIZE; y += 64) for (let x = 32; x < SIZE; x += 64) dot(x + ((y - 32) % 128 ? 32 : 0), y, 5.5, '#7fb8ae');
+  for (const [x, y, turn] of big) for (const more of [0.62, 2.72, 4.8]) at(x, y, turn + more, 1, spray);
+  for (const [x, y, turn, ...colors] of big) at(x, y, turn, 1.12, () => flower(...colors));
+  for (const [x, y, turn, ...colors] of small) at(x, y, turn, 0.72, () => flower(...colors));
+  return c;
+}
+
+// The woven end of the sleeve: gold bamboo shoots, like the edge of the mat.
+export function drawCuff() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const g = c.getContext('2d', CPU);
+  const block = (y, h, color) => { g.fillStyle = color; g.fillRect(0, y, 128, h); };
+  block(0, 256, '#6b1f3d');
+  for (const y of [14, 222]) block(y, 18, '#f2b63c');
+  for (const [inset, color] of [[0, '#f2b63c'], [26, '#d63a5e']]) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(4 + inset, 208 - inset / 3);
+    g.lineTo(124 - inset, 208 - inset / 3);
+    g.lineTo(64, 52 + inset * 1.5);
+    g.fill();
+  }
+  return c;
+}

@@ -33,10 +33,10 @@ so don't start new levels or features unprompted.
 - `src/config.js`: tuning numbers
 - `src/physics.js`: Rapier simulation, and the check that a scatter is fair
 - `src/scene.js`: renderer, lights, floor, stones, store pictures, and a camera that backs up until the play area fits
-- `src/looks.js`: every stone set and background the store sells, drawn in code
+- `src/looks.js`: every stone set and background the store sells, and the batik of the sleeve, drawn in code
 - `src/store.js`: coins, challenges and the store window
 - `src/save.js`: reading and writing browser storage safely
-- `src/hand.js`: hand model, finger curl, and the palm slots where held stones sit
+- `src/hand.js`: the hand (one skin wrapped around tubes at load, with bones inside), the sleeve, finger curl, and the palm slots where held stones sit. Building it must stay quick on slow phones
 - `src/sound.js`: sound effects and phone vibration
 - `index.html`, `src/style.css`: HUD markup and styling. The logo is drawn as SVG at the top of `index.html` (`#logo`, and `#flower` alone)
 
