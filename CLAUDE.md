@@ -38,7 +38,7 @@ so don't start new levels or features unprompted.
 - `src/save.js`: reading and writing browser storage safely
 - `src/hand.js`: hand model, finger curl, and the palm slots where held stones sit
 - `src/sound.js`: sound effects and phone vibration
-- `index.html`, `src/style.css`: HUD markup and styling
+- `index.html`, `src/style.css`: HUD markup and styling. The logo is drawn as SVG at the top of `index.html` (`#logo`, and `#flower` alone)
 
 **Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`
 after each good catch, ending in `won` or `lost`. "Play again" returns to `scatter`. Input handlers check
@@ -63,6 +63,7 @@ which is smaller. After updating Rapier, check the game with `npm run preview` t
 - Prices and challenge rewards go in `src/config.js`. A new store item needs a look in `src/looks.js` and a price under the same id.
 - Sounds and textures are generated in code. The only asset file is `public/preview.jpg`, the picture chat apps show for a shared link; keep it that way.
 - A toss copies its speed settings when it starts, so changing speed mid-air only affects the next toss.
+- Controls look like a carved congkak board (`.board`, `.groove`) with stones in its holes. The start board has the Buah and speed choices; during a round only `#speed-now` changes the speed, and the store is hidden.
 - Input uses pointer events, so touch and mouse share one path. Don't add separate handlers.
 
 ## Testing

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#12343b" />
+    <meta name="theme-color" content="#e8d3ac" />
     <title>Batu Seremban</title>
     <meta name="description" content="Play Batu Seremban, the Malaysian five stones game, in 3D on your phone or computer." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312343b'/%3E%3Cg fill='%23f6e7c1'%3E%3Cellipse cx='16' cy='16' rx='4.4' ry='3.8'/%3E%3Cellipse cx='8.5' cy='9' rx='4' ry='3.5'/%3E%3Cellipse cx='23.5' cy='9' rx='4' ry='3.5'/%3E%3Cellipse cx='8.5' cy='23' rx='4' ry='3.5'/%3E%3Cellipse cx='23.5' cy='23' rx='4' ry='3.5'/%3E%3C/g%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Crect x='-16' y='-16' width='32' height='32' rx='8' fill='%2347152b'/%3E%3Cg fill='%23f0436a'%3E%3Cellipse cy='-8' rx='5.6' ry='6.4' transform='rotate(0)'/%3E%3Cellipse cy='-8' rx='5.6' ry='6.4' transform='rotate(72)'/%3E%3Cellipse cy='-8' rx='5.6' ry='6.4' transform='rotate(144)'/%3E%3Cellipse cy='-8' rx='5.6' ry='6.4' transform='rotate(216)'/%3E%3Cellipse cy='-8' rx='5.6' ry='6.4' transform='rotate(288)'/%3E%3C/g%3E%3Cpath d='M0 0Q5-1 8-7' stroke='%23ffc83d' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='8.5' cy='-8' r='2.6' fill='%23ffe08a'/%3E%3C/svg%3E" />
     <!-- The card that chat apps show for a shared link. They need full addresses here. -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://suhailazmin.github.io/batu-seremban/" />
@@ -21,44 +21,68 @@
   </head>
   <body>
     <canvas id="game" aria-label="Batu Seremban game"></canvas>
+    <!-- The logo: a bunga raya, the national flower, whose five petals are the five stones. -->
+    <svg id="art" width="0" height="0" aria-hidden="true">
+      <defs><radialGradient id="p1" gradientUnits="userSpaceOnUse" cx="-5" cy="-34" r="34"><stop offset="0" stop-color="#ff6f86"/><stop offset=".55" stop-color="#e2345a"/><stop offset="1" stop-color="#b01c44"/></radialGradient><radialGradient id="p2" gradientUnits="userSpaceOnUse" cx="-5" cy="-34" r="34"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".55" stop-color="#ee4b52"/><stop offset="1" stop-color="#bf2643"/></radialGradient></defs>
+      <symbol id="flower" viewBox="-56 -56 112 112" overflow="visible">
+      <g fill="#47152b" stroke="#47152b" stroke-width="11" stroke-linejoin="round"><g transform="translate(0 4)"><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" transform="rotate(0)"/><path d="M-14 -21C-17 -33 -11 -43 -1 -45C10 -46 18 -36 16 -23C14 -13 8 -8 1 -8C-7 -8 -12 -13 -14 -21Z" transform="rotate(72)"/><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" transform="rotate(144)"/><path d="M-14 -21C-17 -33 -11 -43 -1 -45C10 -46 18 -36 16 -23C14 -13 8 -8 1 -8C-7 -8 -12 -13 -14 -21Z" transform="rotate(216)"/><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" transform="rotate(288)"/></g><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" transform="rotate(0)"/><path d="M-14 -21C-17 -33 -11 -43 -1 -45C10 -46 18 -36 16 -23C14 -13 8 -8 1 -8C-7 -8 -12 -13 -14 -21Z" transform="rotate(72)"/><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" transform="rotate(144)"/><path d="M-14 -21C-17 -33 -11 -43 -1 -45C10 -46 18 -36 16 -23C14 -13 8 -8 1 -8C-7 -8 -12 -13 -14 -21Z" transform="rotate(216)"/><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" transform="rotate(288)"/><path d="M0 0C10 -4 24 -12 34 -30" stroke-width="15" stroke-linecap="round" fill="none"/></g>
+      <g transform="rotate(0)"><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" fill="url(#p1)"/></g><g transform="rotate(72)"><path d="M-14 -21C-17 -33 -11 -43 -1 -45C10 -46 18 -36 16 -23C14 -13 8 -8 1 -8C-7 -8 -12 -13 -14 -21Z" fill="url(#p2)"/></g><g transform="rotate(144)"><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" fill="url(#p1)"/></g><g transform="rotate(216)"><path d="M-14 -21C-17 -33 -11 -43 -1 -45C10 -46 18 -36 16 -23C14 -13 8 -8 1 -8C-7 -8 -12 -13 -14 -21Z" fill="url(#p2)"/></g><g transform="rotate(288)"><path d="M-15 -20C-17 -34 -9 -45 2 -44C13 -43 18 -33 15 -21C13 -12 7 -8 0 -8C-8 -8 -13 -12 -15 -20Z" fill="url(#p1)"/></g>
+      <g fill="#fff" opacity=".45"><ellipse cx="-6" cy="-34" rx="5" ry="3" transform="rotate(-25 -6 -34)"/><ellipse cx="31" cy="-16" rx="5" ry="3" transform="rotate(20 31 -16)"/><ellipse cx="15" cy="21" rx="5" ry="3" transform="rotate(20 15 21)"/><ellipse cx="-24" cy="20" rx="5" ry="3" transform="rotate(-25 -24 20)"/><ellipse cx="-37" cy="-14" rx="5" ry="3" transform="rotate(-25 -37 -14)"/></g>
+      <circle r="8.5" fill="#8d1638"/>
+      <path d="M0 0C10 -4 22 -12 31 -26" fill="none" stroke="#ffc83d" stroke-width="5.5" stroke-linecap="round"/>
+      <g fill="#ffe08a"><circle cx="33" cy="-31" r="4.5"/><circle cx="25" cy="-28" r="3.6"/><circle cx="35" cy="-22" r="3.6"/><circle cx="21" cy="-20" r="3"/><circle cx="29" cy="-14" r="3"/></g>
+      </symbol>
+      <symbol id="logo" viewBox="0 0 605 254">
+      <defs><g id="letters" transform="translate(26 0)"><g transform="translate(97 14)"><path d="M0 12V100M0 12H22a20 20 0 0 1 0 41H0M20 53H27a23.5 23.5 0 0 1 0 47H0" transform="translate(0 0) rotate(-4 25 74)"/><path d="M46 74a23 26 0 1 1-46 0a23 26 0 1 1 46 0M46 49V100" transform="translate(74 2) rotate(2 23 74)"/><path d="M13 24V83q0 17 17 17M0 49H30" transform="translate(143 -1) rotate(-2 15 74)"/><path d="M0 49V77a22 23 0 0 0 44 0M44 49V100" transform="translate(198 1) rotate(3 22 74)"/></g><g transform="translate(0 122)"><path d="M49 27C44 17 36 12 26 12C11 12 2 21 2 33C2 47 14 51 26 55C40 59 51 65 51 78C51 92 40 100 26 100C13 100 4 95 0 85" transform="translate(0 0) rotate(-3 25.5 74)"/><path d="M2 75H46A23 26 0 1 0 39 93" transform="translate(75 2) rotate(2 23 74)"/><path d="M0 49V100M0 74C1 57 11 48 25 50" transform="translate(146 0) rotate(-2 12.5 74)"/><path d="M2 75H46A23 26 0 1 0 39 93" transform="translate(191 2) rotate(2 23 74)"/><path d="M0 49V100M0 69a18 20 0 0 1 36 0V100M36 69a18 20 0 0 1 36 0V100" transform="translate(262 -1) rotate(-1 36 74)"/><path d="M0 8V100M46 74a23 26 0 1 1-46 0a23 26 0 1 1 46 0" transform="translate(364 1) rotate(2 23 74)"/><path d="M46 74a23 26 0 1 1-46 0a23 26 0 1 1 46 0M46 49V100" transform="translate(434 2) rotate(-2 23 74)"/><path d="M0 49V100M0 71a21.5 22 0 0 1 43 0V100" transform="translate(510 0) rotate(3 21.5 74)"/></g></g></defs>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#letters" y="8" stroke="#2c0a19" stroke-width="37"/><use href="#letters" stroke="#47152b" stroke-width="37"/><g stroke="#47152b" stroke-width="22"><g transform="translate(123 14)"><path d="M22 33h2M22 77h4" transform="translate(0 0) rotate(-4 25 74)"/><path d="M23 74h0" transform="translate(74 2) rotate(2 23 74)"/></g><g transform="translate(26 122)"><path d="M23 74h0" transform="translate(364 1) rotate(2 23 74)"/><path d="M23 74h0" transform="translate(434 2) rotate(-2 23 74)"/></g></g>
+      <use href="#letters" y="1.5" stroke="#f0b65a" stroke-width="20"/><use href="#letters" y="-1.5" stroke="#fff6e4" stroke-width="18"/>
+      </g>
+      <use href="#flower" x="371" y="4" width="124" height="124"/>
+      </symbol>
+    </svg>
     <header>
-      <div id="level">
+      <div id="level" class="board">
         <h2 id="level-name">Buah 1</h2>
         <div id="pips" role="img" aria-label="0 of 4 stones collected"><i></i><i></i><i></i><i></i></div>
       </div>
-      <div id="settings">
-        <fieldset id="speeds">
-          <legend>Toss speed</legend>
+      <button id="store-open" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg>
+        <span class="coins"><i class="coin"></i><span id="coins">0</span></span>
+      </button>
+      <!-- While playing, one small button steps through the speeds. -->
+      <button id="speed-now">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6 6-6 6" /><path d="M9 6l6 6-6 6" /><path d="M15 6l6 6-6 6" /></svg>
+        <span></span>
+      </button>
+      <button id="mute" aria-label="Mute sound and vibration" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
+          <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+          <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
+        </svg>
+      </button>
+    </header>
+    <!-- Shown before the stones are scattered. The controls look like a congkak board, with a stone in the chosen hole. -->
+    <div id="title">
+      <div id="brand">
+        <h1 aria-label="Batu Seremban"><svg viewBox="0 0 605 254" aria-hidden="true"><use href="#logo" /></svg></h1>
+        <p>Malaysian five stones</p>
+      </div>
+      <div id="menu" class="board">
+        <fieldset id="buah" aria-label="Choose a Buah">
+          <b aria-hidden="true">Buah</b>
+          <label><input type="radio" name="buah" value="1" checked /><span>1</span></label>
+          <label><input type="radio" name="buah" value="2" disabled /><span>2<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+          <label><input type="radio" name="buah" value="3" disabled /><span>3<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+          <label><input type="radio" name="buah" value="4" disabled /><span>4<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
+        </fieldset>
+        <fieldset id="speeds" class="groove" aria-label="Toss speed">
           <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
           <label><input type="radio" name="speed" value="normal" /><span>Normal</span></label>
           <label><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
         </fieldset>
-        <div id="tools">
-          <button id="store-open" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></svg>
-            <span class="coins"><i class="coin"></i><span id="coins">0</span></span>
-          </button>
-          <button id="mute" aria-label="Mute sound and vibration" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
-              <path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
-              <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
-            </svg>
-          </button>
-        </div>
       </div>
-    </header>
-    <!-- Shown before the stones are scattered. -->
-    <div id="title">
-      <h1>Batu Seremban</h1>
-      <p>Malaysian five stones</p>
-      <fieldset id="buah" aria-label="Choose a Buah">
-        <b>Buah</b>
-        <label><input type="radio" name="buah" value="1" checked /><span>1</span></label>
-        <label><input type="radio" name="buah" value="2" disabled /><span>2<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
-        <label><input type="radio" name="buah" value="3" disabled /><span>3<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
-        <label><input type="radio" name="buah" value="4" disabled /><span>4<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
-      </fieldset>
     </div>
     <!-- Shows new players how to swipe, until their first toss. -->
     <svg id="swipe" viewBox="0 0 80 200" aria-hidden="true" hidden>
@@ -70,6 +94,7 @@
       </g>
     </svg>
     <footer>
+      <svg id="bloom" viewBox="-56 -56 112 112" aria-hidden="true"><use href="#flower" x="-56" y="-56" width="112" height="112" /></svg>
       <p id="message" aria-live="polite">Loading…</p>
       <div id="stats">
         <p id="stats-speed"></p>
@@ -97,7 +122,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <fieldset aria-label="Shelves">
+        <fieldset class="groove" aria-label="Shelves">
           <label><input type="radio" name="shelf" value="stones" checked /><span>Stones</span></label>
           <label><input type="radio" name="shelf" value="backgrounds" /><span>Backgrounds</span></label>
           <label><input type="radio" name="shelf" value="challenges" /><span>Challenges<b id="store-waiting"></b></span></label>

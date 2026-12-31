@@ -3,7 +3,7 @@ import * as C from './config.js';
 import { createHand } from './hand.js';
 import { stoneMaterial } from './looks.js';
 import { count, load, loadJson, save } from './save.js';
-import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest } from './rules.js';
+import { addRound, catchResult, inWindow, isLow, readScores, readUnlocked, slowest, SPEED_NAMES } from './rules.js';
 import { createGlow, createScene, createStone } from './scene.js';
 import { buzz, cheer, clack, ding, sad, setMuted, unlockSound, whoosh } from './sound.js';
 import { createStore } from './store.js';
@@ -128,6 +128,9 @@ function updateHud() {
   $('share').hidden = game.phase !== 'won';
   $('coins').textContent = store.coins;
   const reward = store.reward();
+  $('speed-now').dataset.speed = game.speed;
+  $('speed-now').lastElementChild.textContent = speedText(game.speed);
+  $('speed-now').setAttribute('aria-label', `Toss speed: ${speedText(game.speed)}. Tap to change`);
   $('store-open').disabled = ['loading', 'scattering', 'air'].includes(game.phase); // no shopping while stones are moving
   $('store-open').classList.toggle('waiting', reward > 0);
   $('store-open').setAttribute('aria-label', `Store, ${store.coins} coins${reward ? ', reward waiting' : ''}`);
@@ -426,15 +429,20 @@ $('share').addEventListener('click', async () => {
 });
 $('store-open').addEventListener('click', () => store.open(store.reward() ? 'challenges' : 'stones'));
 $('reward').addEventListener('click', () => store.open('challenges'));
+function chooseSpeed(speed) {
+  game.speed = speed; // used from the next toss
+  save('speed', speed);
+  game.scoreSpeed = speed;
+  document.querySelector(`[name=speed][value=${speed}]`).checked = true;
+  updateHud();
+}
 for (const input of document.querySelectorAll('[name=speed]')) {
   input.checked = input.value === game.speed;
-  input.addEventListener('change', () => {
-    game.speed = input.value; // used from the next toss
-    save('speed', input.value);
-    game.scoreSpeed = input.value;
-    updateHud();
-  });
+  input.addEventListener('change', () => chooseSpeed(input.value));
 }
+$('speed-now').addEventListener('click', () => {
+  chooseSpeed(SPEED_NAMES[(SPEED_NAMES.indexOf(game.speed) + 1) % SPEED_NAMES.length]);
+});
 function mute(on) {
   setMuted(on);
   $('mute').setAttribute('aria-pressed', on);
