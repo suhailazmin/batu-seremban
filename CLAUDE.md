@@ -3,7 +3,7 @@
 A 3D browser game of Batu Seremban (Malaysian five stones), built with Three.js, Rapier physics and Vite.
 It is a portfolio piece and a game to share with friends. **Phones come first**; desktop should also work.
 
-Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once) and **Timbang**, the finale, plus a store for stone sets, backgrounds and sleeves. What comes next is not decided,
+Built so far: **Buah 1 to 4** (pick up the 4 floor stones 1 at a time, 2 at a time, 1 then 3, all 4 at once) and **Timbang**, the finale, a match for two players on one phone, plus a store for stone sets, backgrounds and sleeves. What comes next is not decided,
 so don't start new levels or features unprompted.
 
 ## Commands
@@ -30,6 +30,9 @@ so don't start new levels or features unprompted.
 - The first Timbang turn ever is practice (`game.guide`): the stones slow down and wait for the tap, so it cannot be lost, and it gives no points.
 - Sharing a Timbang score makes a link with `?beat=slow-14`. Opening it starts Timbang at that speed with a score to beat, and unlocks Timbang for good
   (but not Buah 2 to 4). It must be beaten at the same speed or a faster one. There is no server, so a link can be faked.
+- **Two players** (`game.match`, not null): each clears Buah 1 to 4, then collects Timbang points over as many turns as needed. A miss passes the phone, and the player goes on later from the Buah they had reached.
+  The first to `MATCH_GOAL` points wins at once. Player 1 always starts, and the speed cannot change during a match. There are no practice tosses, coins or low toss bonus.
+  A match never touches saved scores, coins or unlocked Buah. It is not saved: closing the page ends it. `#back` needs two taps, and ends the whole match.
 - The order of picking up is in `BUAH` in `src/config.js`, and follows Malaysian competition rules (Buah 3 is one, then three).
 - A soft swipe makes a low toss (`LOW_TOSS`). Stones caught with one count for a repeating bonus challenge.
 - Stones are picked up by tapping them in turn or sliding a finger over them.
@@ -43,6 +46,7 @@ so don't start new levels or features unprompted.
 
 - `src/main.js`: game state, input, HUD and the frame loop
 - `src/timbang.js`: everything only Timbang does: its rounds, practice turn, best scores, links to beat a friend, and its part of the HUD
+- `src/match.js`: two players taking turns: whose turn it is, how far each is, and who wins
 - `src/rules.js`: the rules and saved scores that need no screen, so tests can check them
 - `src/config.js`: tuning numbers
 - `src/physics.js`: Rapier simulation, and the check that a scatter is fair
@@ -61,6 +65,8 @@ so don't start new levels or features unprompted.
 **Phases** (`game.phase`): `loading → scatter → scattering → choose → aim → air`, then back to `aim`
 after each good catch, ending in `won` or `lost`. "Play again" returns to `scatter`. Input handlers check
 the phase, so a new phase needs its input and its `PROMPTS` text handled too.
+
+During a match, `body[data-phase]` is `ready` instead of `scatter`, so the start board stays away between turns. `game.phase` is still `scatter`.
 
 Timbang is `game.buah === TIMBANG`. `main.js` runs the toss and the taps for every level, and asks `timbang` (from `createTimbang()`) where Timbang differs.
 Timbang keeps its part of the state in `game` too: `back`, `points`, `rival`, `beaten` and `guide`. It skips the scatter and goes `scatter → air → aim → air → aim`, with `game.back` true while the back of the hand
@@ -98,7 +104,7 @@ iPhones have no install question, so `#install` shows the steps there (`#home`).
 
 ## Testing
 
-`npm test` covers the rules, saved data and keeping it, coins, fair scatters, offline saving and that both languages have every word. Add a test when one of those changes.
+`npm test` covers the rules, turns of two players, saved data and keeping it, coins, fair scatters, offline saving and that both languages have every word. Add a test when one of those changes.
 For offline play, also try the build with `npm run preview`: open it once, stop the server, reload.
 The tests do not cover input, timing on screen or looks. For those, run `npm run dev` and use `window.__game` in the browser console:
 

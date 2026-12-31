@@ -30,6 +30,8 @@ You lose the round if you miss the catch, pick up too few stones, or touch one y
 
 In **Timbang**, toss all five stones and catch them on the back of your hand, then toss those again and catch every one in your palm. Tap when the ring shrinks onto the gold one: the closer you are, the more you catch. Each stone is a point, and you keep going until you miss. Each turn leaves a little less time to catch. Share your score, and the link challenges your friend to beat it, even if they have never played.
 
+**Two players** can share one phone. Choose **2 players** on the start screen and take turns: a miss passes the phone. Clear Buah 1 to 4, then collect points in Timbang. The first to 10 wins.
+
 Want more risk? A gentle swipe makes a low toss, with less time to pick up. Stones you catch with low tosses count toward a coin bonus.
 
 Clearing a level unlocks the next. There are three toss speeds, and challenges that earn coins for new stone sets, backgrounds and sleeves. These only change how the game looks, never how it plays.
@@ -60,6 +62,7 @@ npm run dev
 | --- | --- |
 | `src/main.js` | Game state, input and the frame loop |
 | `src/timbang.js` | Timbang, the finale |
+| `src/match.js` | Two players on one phone |
 | `src/rules.js` | The rules and scores, checked by the tests in `test/` |
 | `src/config.js` | Every number that tunes how the game feels |
 | `src/physics.js` | The scatter simulation and the fairness check |

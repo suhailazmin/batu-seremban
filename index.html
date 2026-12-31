@@ -65,6 +65,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6 6-6 6" /><path d="M9 6l6 6-6 6" /><path d="M15 6l6 6-6 6" /></svg>
         <span></span>
       </button>
+      <!-- Whose turn it is, when two players share the phone. -->
+      <b id="turn"></b>
       <button id="mute" data-label="mute" aria-label="Mute sound and vibration" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z" />
@@ -90,7 +92,10 @@
           <label><input type="radio" name="buah" value="2" disabled /><span>2<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
           <label><input type="radio" name="buah" value="3" disabled /><span>3<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
           <label><input type="radio" name="buah" value="4" disabled /><span>4<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></label>
-          <label class="timbang"><input type="radio" name="buah" value="5" disabled /><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Timbang</span></label>
+          <div class="timbang">
+            <label><input type="radio" name="buah" value="5" disabled /><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5z" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Timbang</span></label>
+            <label><input type="radio" name="buah" value="match" /><span data-text="twoPlayers">2 players</span></label>
+          </div>
         </fieldset>
         <fieldset id="speeds" class="groove" data-label="chooseSpeed" aria-label="Toss speed">
           <label><input type="radio" name="speed" value="slow" /><span>Slow</span></label>

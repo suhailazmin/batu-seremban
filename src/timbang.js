@@ -10,9 +10,9 @@ const BEST_KEY = 'batu-seremban-timbang';
 const OPEN_KEY = 'batu-seremban-timbang-open';
 const isPerfect = (toss) => timbangCatch(toss, 5) === 5;
 
-// game: the live state from main.js; Timbang adds its own part to it. home: where the hand waits.
+// game: the live state from main.js; Timbang adds its own part to it. match: two players, from match.js. home: where the hand waits.
 // say, setPhase, endRound and dropToss: the functions of main.js with those names.
-export function createTimbang({ game, stones, hand, home, scene, say, setPhase, endRound, dropToss }) {
+export function createTimbang({ game, match, stones, hand, home, scene, say, setPhase, endRound, dropToss }) {
   const best = readTimbang(loadJson(BEST_KEY)); // for each speed
   // A friend's score to beat, from a shared link. It opens Timbang for good, even for a new player.
   const rival = readBeat(location.search);
@@ -24,7 +24,8 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     beaten: false, // the round that just ended beat it
     guide: load('knowsTimbang') !== 'yes' && !Object.values(best).some(Boolean), // the first turn is for practice
   });
-  const isGuiding = () => game.buah === C.TIMBANG && game.guide;
+  // A match of two players has no practice turn, no friend to beat and no best score.
+  const isGuiding = () => game.buah === C.TIMBANG && game.guide && !game.match;
   // After every turn, so closing the page in the middle of a round loses nothing.
   // `best` itself waits for the end of the round, which compares with it.
   const keepBest = () => save(BEST_KEY, JSON.stringify(withRound(best, game.roundSpeed, game.points)));
@@ -42,6 +43,7 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
   // What to do now, for each phase.
   const prompts = {
     scatter() {
+      if (game.match) return words.matchTimbang(C.MATCH_GOAL);
       const { rival } = game;
       const beat = rival && [rival.points, words.speeds[rival.speed]];
       if (game.guide) return rival ? words.scatterGuideRival(...beat) : words.scatterGuide;
@@ -49,10 +51,10 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     },
     aim() {
       if (!game.back) return words.timbangToss;
-      if (game.guide) return words.guideBack;
+      if (isGuiding()) return words.guideBack;
       return words.timbangBack(stones.filter((s) => s.where === 'hand').length);
     },
-    air: () => (game.guide ? words.guideAir : words.timbangAir),
+    air: () => (isGuiding() ? words.guideAir : words.timbangAir),
   };
 
   // ---------- The practice turn ----------
@@ -106,21 +108,23 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
       return;
     }
     if (missed.length) return finish(words.dropped(when, words.stones(missed.length)));
-    if (game.guide) return endGuide();
+    if (isGuiding()) return endGuide();
     game.points += caught;
-    keepBest();
+    if (!game.match) keepBest();
+    else if (match.score(caught)) return;
     game.turn++; // the next one leaves less time to catch
     // Pick the others up from the floor, ready to toss all five again.
     game.replay = null;
     stones.filter((s) => s.where !== 'hand').forEach((stone, i) => Object.assign(stone, { where: 'hand', slot: caught + i }));
     setPhase('aim');
-    const justBeaten = beatsRival() && game.points - caught <= game.rival.points;
+    const justBeaten = !game.match && beatsRival() && game.points - caught <= game.rival.points;
     if (justBeaten) cheer();
     const news = justBeaten ? words.timbangBeat(game.rival.points) : game.turn === 1 ? words.timbangHarder : '';
     say(`${words.timbangCaught(caught)} ${news && `${news}\n`}${prompts.aim()}`);
   }
   // A round ends with a miss or by leaving it, so a new best or a beaten friend is what counts as a win.
   function finish(reason) {
+    if (game.match) return match.finish(false, reason);
     const isBest = game.points > best[game.roundSpeed];
     if (isBest) best[game.roundSpeed] = game.points;
     keepBest();
@@ -155,6 +159,12 @@ export function createTimbang({ game, stones, hand, home, scene, say, setPhase, 
     },
     // The gold stone on the board at the top.
     showPoints(node) {
+      if (game.match) {
+        node.classList.add('goal');
+        node.textContent = match.points();
+        node.removeAttribute('aria-label');
+        return;
+      }
       const { guide, points, rival } = game;
       node.classList.toggle('goal', !!rival || guide);
       node.textContent = guide ? words.practice : rival ? `${points} / ${rival.points}` : points;

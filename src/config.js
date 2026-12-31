@@ -38,6 +38,8 @@ export const TIMBANG_FAN = 0.9; // how far the stones spread out in the air
 export const TIMBANG_RING = 1.4; // how much bigger the ring is for each second left
 export const TIMBANG_SPILL = 2; // sideways speed of the stones that were not caught
 
+export const MATCH_GOAL = 10; // Timbang points that win a match of two players
+
 // The first toss ever, in Buah 1 and in Timbang, is practice.
 export const PRACTICE_GREEN = 2.5; // seconds the ring stays green before the landing, at any speed
 export const PUT_BACK = 0.35; // seconds for the practice stone of Buah 1 to go back to the floor

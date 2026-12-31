@@ -67,6 +67,16 @@ export const LANGUAGES = {
     guideBack: 'All 5 on the back of your hand!\nSwipe up again, and catch them all in\u00a0your\u00a0palm',
     guideDone: 'You got it! Every stone is a point.\nNow it counts. Swipe up to toss',
 
+    // Two players
+    twoPlayers: '2 players',
+    player: (n) => `Player\u00a0${n}`,
+    matchScatter: (player) => `Miss, and you pass the phone.\n${player}, swipe up to scatter`,
+    matchTimbang: (goal) => `First to ${goal} points wins.\nSwipe up to toss all five`,
+    passTo: (player) => `Pass the phone to ${player}`,
+    turnOf: (player) => `${player}’s turn`,
+    matchWins: (player, points) => `${player} wins with ${points}\u00a0points!`,
+    leaveMatch: 'End this match?\nTap the arrow again to leave',
+
     // How a round ended
     cleared: (buah) => `Buah ${buah} cleared!`,
     lowBonus: (n) => `Low toss bonus: +${n}`,
@@ -212,6 +222,15 @@ export const LANGUAGES = {
     guideNow: 'Ketik sekarang!',
     guideBack: 'Semua 5 di belakang tangan!\nLeret ke atas lagi, dan sambut semuanya dengan\u00a0tapak\u00a0tangan',
     guideDone: 'Berjaya! Setiap batu bernilai satu mata.\nKini mata dikira. Leret ke atas untuk lambung',
+
+    twoPlayers: '2 pemain',
+    player: (n) => `Pemain\u00a0${n}`,
+    matchScatter: (player) => `Jika tersilap, hulurkan telefon.\n${player}, leret ke atas untuk tabur`,
+    matchTimbang: (goal) => `Siapa dapat ${goal} mata dahulu, menang.\nLeret ke atas untuk lambung`,
+    passTo: (player) => `Hulurkan telefon kepada ${player}`,
+    turnOf: (player) => `Giliran ${player}`,
+    matchWins: (player, points) => `${player} menang dengan ${points}\u00a0mata!`,
+    leaveMatch: 'Tamatkan perlawanan ini?\nKetik anak panah sekali lagi',
 
     cleared: (buah) => `Buah ${buah} selesai!`,
     lowBonus: (n) => `Bonus lambungan rendah: +${n}`,
